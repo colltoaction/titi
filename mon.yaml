@@ -1,0 +1,46 @@
+%YAML 1.2.2
+--- !titi
+name: Monoidal Categories
+version: 1.0.0
+description: Formal definition of Monoidal Categories in the Titi system
+type: mathematical-structure
+
+definitions:
+  - MonoidalCategory:
+      base: Category C
+      tensor: "Functor ⊗: C × C -> C"
+      unit: "Object I in C"
+      associator: "Natural Isomorphism α: (A ⊗ B) ⊗ C -> A ⊗ (B ⊗ C)"
+      left-unitor: "Natural Isomorphism λ: I ⊗ A -> A"
+      right-unitor: "Natural Isomorphism ρ: A ⊗ I -> A"
+      axioms:
+        - Pentagon Identity
+        - Triangle Identity
+
+  - BraidedMonoidalCategory:
+      extends: MonoidalCategory
+      braiding: "Natural Isomorphism β: A ⊗ B -> B ⊗ A"
+      axioms:
+        - Hexagon Identity 1 (associator and braiding)
+        - Hexagon Identity 2 (inverse braiding)
+
+  - SymmetricMonoidalCategory:
+      extends: BraidedMonoidalCategory
+      axioms:
+        - Symmetry: "β_{B,A} . β_{A,B} = id_{A ⊗ B}"
+
+  - ClosedMonoidalCategory:
+      extends: MonoidalCategory
+      internal-hom: "Functor [A, -]: C -> C (right adjoint to - ⊗ A)"
+      adjunction: "Hom(A ⊗ B, C) ≅ Hom(B, [A, C])"
+
+structure:
+  name: MonCat
+  objects: MonoidalCategories
+  morphisms: MonoidalFunctors
+  2-morphisms: MonoidalNaturalTransformations
+
+applications:
+  - QuantumComputing: "Categorical Quantum Mechanics"
+  - LinearLogic: "Categorical Semantics"
+  - StringDiagrams: "Graphical Calculus"

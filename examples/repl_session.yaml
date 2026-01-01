@@ -1,0 +1,10 @@
+%YAML 1.2.2
+--- !titi
+name: REPL Example Session
+description: Demonstrates interactive YAML programming with titi
+example-1: "hello: world"
+example-2: "[1, 2, 3]"
+example-3: "{a: 1, b: 2}"
+example-4: "--- !titi"
+example-5: "&myanchor value"
+example-6: "*myanchor"
