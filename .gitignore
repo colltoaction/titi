@@ -1,0 +1,10 @@
+lexer.c
+parser.c
+parser.h
+titi
+*.o
+__pycache__/
+bootstrap/src/
+bootstrap/bin/
+bootstrap/Makefile
+.boot

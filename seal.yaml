@@ -1,0 +1,14 @@
+%YAML 1.2.2
+--- !titi/script
+name: seal
+description: "Seal the Genesis Quine"
+steps: [
+  {
+    step: "Create Genesis Commit (Epoch 1970)",
+    sh: "git checkout --orphan genesis_reboot\ngit reset\ngit add boot\nexport GIT_AUTHOR_DATE=\"1970-01-01T00:00:00 +0000\"\nexport GIT_COMMITTER_DATE=\"1970-01-01T00:00:00 +0000\"\ngit commit --allow-empty -F boot\ngit tag -f genesis"
+  },
+  {
+    step: "Initialize Repository (Epoch 2026)",
+    sh: "git add .\nexport GIT_AUTHOR_DATE=\"2026-01-01T00:00:00 +0000\"\nexport GIT_COMMITTER_DATE=\"2026-01-01T00:00:00 +0000\"\ngit commit -m \"Initialize Titi Monoidal Computer\"\ngit branch -M genesis"
+  }
+]

@@ -1,0 +1,305 @@
+--- # y.yaml
+yacc: |
+  %{
+  #include <stdio.h>
+  #include <string.h>
+  #include <stdlib.h>
+
+  extern int yylineno;
+  extern char *yytext;
+  const char* tok_name(int tok);
+  void yyerror(const char *s);
+  int yylex(void);
+  int yyparse(void);
+  int run_test(const char *input);
+
+  typedef struct Node {
+      enum { N_SCALAR, N_SEQ, N_MAP, N_ALIAS, N_STREAM, N_NULL } type;
+      char *scalar;
+      char *anchor;
+      char *tag;
+      struct Node **children;
+      int count;
+  } Node;
+
+  Node *root = NULL;
+
+  Node *nnew(int type) {
+      Node *n = calloc(1, sizeof(Node));
+      n->type = type;
+      return n;
+  }
+
+  Node *nscalar(char *s) {
+      Node *n = nnew(N_SCALAR);
+      n->scalar = s;
+      return n;
+  }
+
+  Node *nnull() { return nnew(N_NULL); }
+
+  Node *nalias(char *s) {
+      Node *n = nnew(N_ALIAS);
+      n->scalar = s;
+      return n;
+  }
+
+  Node **nappend(Node **list, Node *n) {
+      int count = 0;
+      if (list) while (list[count]) count++;
+      list = realloc(list, (count + 2) * sizeof(Node *));
+      list[count] = n;
+      list[count+1] = NULL;
+      return list;
+  }
+
+  Node *nseq(Node **list) {
+      Node *n = nnew(N_SEQ);
+      n->children = list;
+      return n;
+  }
+
+  Node *nmap(Node **list) {
+      Node *n = nnew(N_MAP);
+      n->children = list;
+      return n;
+  }
+
+  Node *napply(Node *n, Node *props) {
+      if (props) {
+          if (props->anchor) n->anchor = props->anchor;
+          if (props->tag) n->tag = props->tag;
+          free(props);
+      }
+      return n;
+  }
+
+  char *jscalar(char *s1, char *s2) {
+      char *s = malloc(strlen(s1) + strlen(s2) + 2);
+      sprintf(s, "%s %s", s1, s2);
+      free(s1); free(s2);
+      return s;
+  }
+
+  char *nlscalar(char *s1, char *s2) {
+      char *s = malloc(strlen(s1) + strlen(s2) + 2);
+      sprintf(s, "%s\n%s", s1, s2);
+      free(s1); free(s2);
+      return s;
+  }
+
+  void p_scalar(char *s) {
+      if (!s) { printf("~"); return; }
+      if (strpbrk(s, ":#[]{},\"'|>*&-?%@`") || s[0] == 0) {
+          printf("\"");
+          for (int i = 0; s[i]; i++) {
+              if (s[i] == '"') printf("\\\"");
+              else if (s[i] == '\\') printf("\\\\");
+              else printf("%c", s[i]);
+          }
+          printf("\"");
+      } else {
+          printf("%s", s);
+      }
+  }
+
+  void nyaml(Node *n, int indent, int is_seq) {
+      if (!n) return;
+      if (n->anchor) printf("&%s ", n->anchor);
+      if (n->tag) printf("!%s ", n->tag);
+
+      switch (n->type) {
+          case N_SCALAR: p_scalar(n->scalar); break;
+          case N_NULL: printf("~"); break;
+          case N_ALIAS: printf("*%s", n->scalar); break;
+          case N_SEQ:
+              if (n->children) {
+                  for (int i = 0; n->children[i]; i++) {
+                      if (i > 0 || !is_seq) printf("\n%*s", indent, "");
+                      printf("- ");
+                      nyaml(n->children[i], indent + 2, 1);
+                  }
+              } else printf("[]");
+              break;
+          case N_MAP:
+              if (n->children) {
+                  for (int i = 0; n->children[i]; i += 2) {
+                      if (i > 0 || !is_seq) printf("\n%*s", indent, "");
+                      nyaml(n->children[i], indent, 0);
+                      printf(": ");
+                      nyaml(n->children[i+1], indent + 2, 0);
+                  }
+              } else printf("{}");
+              break;
+          case N_STREAM:
+              if (n->children) {
+                  for (int i = 0; n->children[i]; i++) {
+                      printf("---\n");
+                      nyaml(n->children[i], 0, 0);
+                      printf("\n");
+                  }
+              }
+              break;
+      }
+  }
+
+  const char *internal_test_yaml = 
+  "%YAML 1.2\n"
+  "---\n"
+  "name: \"titi\"\n"
+  "version: \"0.1.12\"\n"
+  "tests:\n"
+  "  -\n"
+  "    boot: \"./titi --boot\"\n"
+  "  -\n"
+  "    idempotent: \"./titi --idempotent\"\n";
+
+  int run_test(const char *input) {
+      extern int yy_scan_string(const char *);
+      yy_scan_string(input);
+      if (!yyparse() && root) {
+          nyaml(root, 0, 0);
+          return 0;
+      }
+      return 1;
+  }
+  %}
+
+  %union {
+      char *str;
+      struct Node *node;
+      struct Node **list;
+  }
+
+  %token <str> PLAIN_SCALAR DQUOTE_STRING SQUOTE_STRING ANCHOR ALIAS TAG DIRECTIVE
+  %token <str> LITERAL FOLDED LITERAL_CONTENT
+  %token DOC_START DOC_END LBRACKET RBRACKET LBRACE RBRACE COMMA SEQ_ENTRY MAP_KEY COLON NEWLINE
+  %token INDENT DEDENT NEWLINE_INDENT NEWLINE_DEDENT
+
+  %nonassoc LOW_PREC
+  %nonassoc NEWLINE
+  %right COLON
+
+  %type <node> stream document node pair atom map_list seq_list seq_entry properties property flow_seq_items flow_map_entries flow_entry flow_seq_item flow_node node_content
+  %type <str> plain lines_literal lines_folded block_content special_char block_line anchor_text alias_text tag_text
+
+  %start stream
+
+  %%
+
+  stream : /* empty */ { root = nnew(N_STREAM); $$ = root; }
+         | stream document { if($2) $1->children = nappend($1->children, $2); $$=$1; }
+         | stream DOC_END { $$=$1; } ;
+
+  document : opt_newlines node { $$ = $2; }
+           | opt_newlines DOC_START node { $$ = $3; }
+           | opt_newlines directives DOC_START node { $$ = $4; }
+           | opt_newlines directives DOC_START { $$ = nnull(); }
+           | opt_newlines DOC_START { $$ = nnull(); } ;
+
+  directives : DIRECTIVE | directives NEWLINE DIRECTIVE | directives DIRECTIVE | directives NEWLINE ;
+
+  node : opt_newlines properties node_content { $$ = napply($3, $2); }
+       | opt_newlines node_content { $$ = $2; } ;
+
+  node_content : atom %prec LOW_PREC
+       | map_list                          { $$ = nmap($1); }
+       | seq_list                          { $$ = nseq($1); }
+       | INDENT node DEDENT                { $$ = $2; }
+       | LITERAL lines_literal             { $$ = nscalar($2); }
+       | FOLDED lines_folded               { $$ = nscalar($2); }
+       ;
+
+  map_list : pair { $$ = $1; }
+           | map_list sep pair { $$ = nappend($1, $3); }
+           | map_list pair { $$ = nappend($1, $2); } ;
+
+  sep : NEWLINE | NEWLINE_INDENT | NEWLINE_DEDENT ;
+
+  opt_newlines : /* empty */ | opt_newlines NEWLINE | opt_newlines NEWLINE_INDENT | opt_newlines NEWLINE_DEDENT ;
+
+  pair : atom COLON node { $$ = nappend($1, $3); }
+       | atom COLON { $$ = nappend($1, nnull()); } %prec LOW_PREC ;
+
+  atom : flow_node ;
+
+  seq_list : seq_entry { $$ = $1; }
+           | seq_list sep seq_entry { $$ = nappend($1, $3); }
+           | seq_list seq_entry { $$ = nappend($1, $2); } ;
+
+  seq_entry : SEQ_ENTRY node { $$ = $2; } | SEQ_ENTRY { $$ = nnull(); } ;
+
+  flow_node : plain { $$ = nscalar($1); } | DQUOTE_STRING { $$ = nscalar($1); } | SQUOTE_STRING { $$ = nscalar($1); }
+            | ALIAS { $$ = nalias($1); }
+            | LBRACE flow_map_entries RBRACE { $$ = nmap($2); } | LBRACE RBRACE { $$ = nmap(NULL); }
+            | LBRACKET flow_seq_items RBRACKET { $$ = nseq($2); } | LBRACKET RBRACKET { $$ = nseq(NULL); }
+            ;
+
+  plain : PLAIN_SCALAR | plain PLAIN_SCALAR { $$ = jscalar($1, $2); } ;
+
+  lines_literal : block_line { $$ = $1; } 
+                | lines_literal NEWLINE block_line { $$ = nlscalar($1, $3); }
+                | lines_literal NEWLINE { $$ = nlscalar($1, strdup("")); } ;
+
+  lines_folded : block_line { $$ = $1; }
+               | lines_folded NEWLINE block_line { $$ = jscalar($1, $3); }
+               | lines_folded NEWLINE { $$ = jscalar($1, strdup("")); } ;
+
+  block_line : block_content { $$ = $1; }
+             | block_line block_content { $$ = jscalar($1, $2); } ;
+
+  block_content : plain | special_char | anchor_text | alias_text | tag_text ;
+
+  anchor_text : ANCHOR { char *s = malloc(strlen($1)+2); sprintf(s, "&%s", $1); free($1); $$ = s; } ;
+  alias_text : ALIAS { char *s = malloc(strlen($1)+2); sprintf(s, "*%s", $1); free($1); $$ = s; } ;
+  tag_text : TAG { char *s = malloc(strlen($1)+2); sprintf(s, "!%s", $1); free($1); $$ = s; } ;
+
+  special_char : LBRACE { $$ = strdup("{"); } | RBRACE { $$ = strdup("}"); }
+               | LBRACKET { $$ = strdup("["); } | RBRACKET { $$ = strdup("]"); }
+               | COLON { $$ = strdup(":"); } | COMMA { $$ = strdup(","); }
+               | SEQ_ENTRY { $$ = strdup("-"); } | MAP_KEY { $$ = strdup("?"); } ;
+
+  flow_seq_items : flow_seq_item { $$ = $1; } | flow_seq_items COMMA flow_seq_item { $$ = nappend($1, $3); } | flow_seq_items COMMA { $$ = nappend($1, nnull()); } ;
+  flow_seq_item : node %prec LOW_PREC { $$ = $1; } ;
+
+  flow_map_entries : flow_entry { $$ = $1; } | flow_map_entries COMMA flow_entry { $$ = nappend($1, $3); } | flow_map_entries COMMA { $$ = $1; } ;
+  flow_entry : pair | atom { $$ = nappend($1, nnull()); } %prec LOW_PREC ;
+
+  properties : property | properties property { if($2->anchor) $1->anchor = $2->anchor; if($2->tag) $1->tag = $2->tag; free($2); $$ = $1; } ;
+  property : ANCHOR { $$ = nnew(0); $$->anchor = $1; } | TAG { $$ = nnew(0); $$->tag = $1; } ;
+
+  %%
+  void yyerror(const char *s) { 
+      fprintf(stderr, "--- # error\nline: %d\nerror: \"%s\"\ntoken: \"%s\"\ntext: \"%s\"\n", 
+              yylineno, s, tok_name(yychar), yytext); 
+  }
+  #include <unistd.h>
+  int main(int argc, char **argv) {
+      if (argc > 1) {
+          if (strcmp(argv[1], "--boot") == 0) {
+              printf("--- # " PROJECT_NAME " boot\n");
+              return run_test(internal_test_yaml);
+          }
+          if (strcmp(argv[1], "--idempotent") == 0) {
+              return run_test(internal_test_yaml);
+          }
+      }
+      if (isatty(0)) {
+          printf("--- # " PROJECT_NAME " 0.1.12 repl\n");
+          while (!feof(stdin)) {
+              printf("# ? "); fflush(stdout);
+              if (yyparse() == 0 && root) {
+                  nyaml(root, 0, 0); root = NULL;
+              } else {
+                  if (feof(stdin)) break;
+                  // Simple recovery: skip to next line
+                  int c; while ((c = getchar()) != '\n' && c != EOF);
+              }
+          }
+          return 0;
+      }
+      if (!yyparse() && root) { 
+          nyaml(root, 0, 0); return 0; 
+      } 
+      return 1; 
+  }

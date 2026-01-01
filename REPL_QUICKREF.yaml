@@ -1,0 +1,19 @@
+%YAML 1.2.2
+--- !titi
+name: REPL Quick Reference
+version: 1.5.2026
+description: Quick reference card for Titi REPL commands and usage
+c-repl: "make repl"
+python-repl: "make repl-py"
+help: "type :help or :h or :?"
+quit: "type :quit or :exit or :q"
+clear: "type :clear"
+context: "type :context"
+reset: "type :reset"
+multiline: "type :multiline"
+version-cmd: "type :version"
+load: "type :load filename"
+save: "type :save filename"
+ctrl-d: "Exit REPL"
+ctrl-c: "Cancel input"
+tagline: "Happy Categorical Programming!"

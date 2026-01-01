@@ -1,0 +1,6 @@
+%YAML 1.2.2
+--- !titi
+name: REPL Documentation
+version: 1.5.2026
+description: Complete documentation for Titi interactive REPL
+overview: The Titi REPL provides an interactive environment for categorical YAML programming

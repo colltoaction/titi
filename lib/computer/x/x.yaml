@@ -1,0 +1,25 @@
+# lib/computer/x/x.yaml
+# X (Twitter) Account Management Processes
+
+post_tweet: &post_tweet
+  !box
+    name: post_tweet
+    type: [Language, Language]
+    desc: "Post a tweet to @titi account"
+
+get_mentions: &get_mentions
+  !box
+    name: get_mentions
+    type: [Language, Language]
+    desc: "Get mentions for @titi account"
+
+delete_all_tweets: &delete_all_tweets
+  !box
+    name: delete_all_tweets
+    type: [Language, Language]
+    desc: "Delete all tweets from @titi account"
+
+__all__:
+  - post_tweet
+  - get_mentions
+  - delete_all_tweets

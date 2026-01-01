@@ -1,0 +1,33 @@
+%YAML 1.2.2
+--- !titi
+name: Titi Documentation Index
+version: 1.5.2026
+description: Index of all titi documentation in YAML format
+readme: README.md
+prompt-file: prompt
+repl-main: REPL.yaml
+repl-quickref: REPL_QUICKREF.yaml
+repl-integration: REPL_INTEGRATION.yaml
+repl-config: repl.yaml
+summary-file: SUMMARY.yaml
+parser-file: titi.y
+lexer-file: titi.l
+python-repl-file: repl.py
+test-file: test_repl.py
+makefile: Makefile
+binary: titi
+usage-build: "make"
+usage-c-repl: "make repl"
+usage-python-repl: "make repl-py"
+usage-test: "make test-repl"
+usage-boot: "./titi --boot"
+usage-parse: "./titi < file.yaml"
+
+mathematics:
+  - cat.yaml (Category of Categories)
+  - mon.yaml (Monoidal Categories)
+
+  - mon.yaml (Monoidal Categories)
+
+philosophy:
+  - philosophy.yaml (Origins, Identity, and Principles)
