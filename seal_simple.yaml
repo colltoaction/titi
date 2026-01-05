@@ -1,0 +1,2 @@
+--- !titi/script
+{name: seal, description: "Seal the Genesis Quine", steps: [{sh: "git add ."}, {sh: "git commit -m test"}]}

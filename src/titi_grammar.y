@@ -50,9 +50,9 @@ stream : /* empty */ { root = nnew(N_STREAM); $$ = root; }
 
 opt_newlines : /* empty */ | opt_newlines NEWLINE ;
 
-document : opt_newlines node { $$ = ndoc($2, NULL); }
-         | opt_newlines DOC_START opt_newlines node { $$ = ndoc($4, strdup("---\n")); }
-         | opt_newlines directives DOC_START opt_newlines node { $$ = ndoc($5, $2); } ;
+document : opt_newlines node opt_newlines { $$ = ndoc($2, NULL); }
+         | opt_newlines DOC_START opt_newlines node opt_newlines { $$ = ndoc($4, strdup("---\n")); }
+         | opt_newlines directives DOC_START opt_newlines node opt_newlines { $$ = ndoc($5, $2); } ;
 
 directives : DIRECTIVE { char *s = malloc(strlen($1)+6); sprintf(s, "%s\n---\n", $1); free($1); $$ = s; }
            | directives DIRECTIVE { char *s = malloc(strlen($1)+strlen($2)+2); sprintf(s, "%s%s\n", $1, $2); free($1); free($2); $$ = s; }

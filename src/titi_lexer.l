@@ -70,6 +70,7 @@ SEP         [ \t\n\r,\[\]\{\}]
 #undef yylex
 %}
 
+<BOL>"%"[^\n\r]* { yylval.str = strdup(yytext); BEGIN(INITIAL); return DIRECTIVE; }
 <BOL>[ \t]*("#"[^\n\r]*)? { 
     if (strchr(yytext, '#')) { BEGIN(INITIAL); yyless(strchr(yytext, '#') - yytext); cur_col -= yyleng; }
     else {
@@ -89,6 +90,8 @@ SEP         [ \t\n\r,\[\]\{\}]
     int tok = process_indent(0);
     if (tok) return tok;
 }
+
+<INITIAL>"%"[^\n\r]* { yylval.str = strdup(yytext); return DIRECTIVE; }
 
 <INITIAL,FLOW>"---"/({SEP}|$) { while(indent_level > 0) { indent_level--; enqueue(DEDENT); } return DOC_START; }
 <INITIAL,FLOW>"..."/({SEP}|$) { while(indent_level > 0) { indent_level--; enqueue(DEDENT); } return DOC_END; }
