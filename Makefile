@@ -2,16 +2,14 @@ titi = titi
 
 all: $(titi)
 
-$(titi): lexer.c parser.c src/titi.c
-	cc -DPROJECT_NAME=\"$(titi)\" -I include lexer.c parser.c src/titi.c -lfl -o $(titi)
+$(titi): lexer.c parser.c src/titi_core.c
+	cc -DPROJECT_NAME=\"$(titi)\" -I include lexer.c parser.c src/titi_core.c -lfl -o $(titi)
 
+lexer.c: src/titi_lexer.l
+	flex -o lexer.c src/titi_lexer.l
 
-lexer.c: src/titi.l
-	flex -o lexer.c src/titi.l
-
-parser.c: src/titi.y
-	bison -y -d src/titi.y -o parser.c
-
+parser.c: src/titi_grammar.y
+	bison -y -d src/titi_grammar.y -o parser.c
 
 test: $(titi)
 	./$(titi) < prompt > prompt.tmp

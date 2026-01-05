@@ -83,6 +83,9 @@ def impl_stdout_write(data):
 def impl_set_recursion_limit(n): sys.setrecursionlimit(n)
 
 # --- Aliases for hooks ---
+import shutil
+from io import BytesIO
+fspath = shutil.which
 get_executable = impl_get_executable
 stdin_read = impl_stdin_read
 stdin_isatty = impl_stdin_isatty
@@ -91,3 +94,17 @@ set_recursion_limit = impl_set_recursion_limit
 read_diagram_file_fn = impl_read_diagram_file
 value_to_bytes_fn = impl_value_to_bytes
 read_stdin_fn = impl_read_stdin
+
+DEFAULT_HOOKS = {
+    'fspath': fspath,
+    'get_executable': get_executable,
+    'stdin_read': stdin_read,
+    'stdin_isatty': stdin_isatty,
+    'stdout_write': stdout_write,
+    'set_recursion_limit': set_recursion_limit,
+    'read_diagram_file': read_diagram_file_fn,
+    'value_to_bytes': value_to_bytes_fn,
+    'read_stdin': read_stdin_fn,
+    'BytesIO': BytesIO,
+    'Path': Path
+}

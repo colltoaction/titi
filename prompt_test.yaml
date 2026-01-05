@@ -1,0 +1,5 @@
+--- !titi
+name: titi
+steps:
+  - one
+  - two

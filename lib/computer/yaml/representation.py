@@ -13,6 +13,7 @@ class YamlBox(frobenius.Box):
         self.tag = kwargs.get("tag", "")
         self.value = kwargs.get("value", None)
         self.nested = kwargs.get("nested", None)
+        self.children = kwargs.get("children") or []
         self.anchor_name = kwargs.get("anchor_name", None)
         
         super().__init__(name, dom, cod, data=kwargs)
@@ -28,11 +29,11 @@ def Scalar(tag, value):
 
 def Sequence(inside, tag="", **kwargs):
     # Sequence is a container for items
-    return YamlBox("Sequence", nested=inside, tag=tag, **kwargs)
+    return YamlBox("Sequence", nested=inside, tag=tag, children=inside, **kwargs)
 
 def Mapping(inside, tag="", **kwargs):
     if not inside:
-        return YamlBox("Mapping", nested=inside, tag=tag, **kwargs)
+        return YamlBox("Mapping", nested=inside, tag=tag, children=inside, **kwargs)
     
     n = len(inside)
     # Tensor product of all items
@@ -47,9 +48,9 @@ def Mapping(inside, tag="", **kwargs):
     diag = copy_box >> tensor >> merge_box
 
     if tag:
-         return YamlBox(tag, dom=diag.dom, cod=diag.cod, nested=diag, kind="Tagged", tag=tag)
+         return YamlBox("Tagged", dom=diag.dom, cod=diag.cod, nested=diag, kind="Tagged", tag=tag, children=inside)
     
-    return diag
+    return YamlBox("Mapping", dom=diag.dom, cod=diag.cod, nested=diag, kind="Mapping", children=inside)
 
 def Titi(inside, **kwargs):
     # Titi endofunctor wraps everything into a single I/O stream handler

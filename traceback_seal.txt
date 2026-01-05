@@ -1,0 +1,105 @@
+DEBUG: impl_parse diag=Document
+DEBUG: construct_dispatch box=YamlBox(kind=Document, tag='', ...) is_yaml_box=True
+DEBUG: construct_box kind='Document' name='Document' tag=''
+DEBUG: construct_dispatch box=YamlBox(kind=Tagged, tag='titi/script', ...) is_yaml_box=True
+DEBUG: construct_box kind='Tagged' name='Tagged' tag='titi/script'
+DEBUG: construct_dispatch box=frobenius.Box('Δ', frobenius.Ty(frobenius.Ob('Node')), frobenius.Ty(frobenius.Ob('Node'), frobenius.Ob('Node'), frobenius.Ob('Node'))) is_yaml_box=False
+DEBUG: construct_dispatch box=YamlBox(kind=Scalar, tag='', ...) is_yaml_box=True
+DEBUG: construct_box kind='Scalar' name='Scalar' tag=''
+DEBUG: construct_dispatch box=YamlBox(kind=Scalar, tag='', ...) is_yaml_box=True
+DEBUG: construct_box kind='Scalar' name='Scalar' tag=''
+DEBUG: construct_dispatch box=YamlBox(kind=Scalar, tag='', ...) is_yaml_box=True
+DEBUG: construct_box kind='Scalar' name='Scalar' tag=''
+DEBUG: construct_dispatch box=YamlBox(kind=Scalar, tag='', ...) is_yaml_box=True
+DEBUG: construct_box kind='Scalar' name='Scalar' tag=''
+DEBUG: construct_dispatch box=YamlBox(kind=Scalar, tag='', ...) is_yaml_box=True
+DEBUG: construct_box kind='Scalar' name='Scalar' tag=''
+DEBUG: construct_dispatch box=YamlBox(kind=Sequence, tag='', ...) is_yaml_box=True
+DEBUG: construct_box kind='Sequence' name='Sequence' tag=''
+DEBUG: construct_dispatch box=frobenius.Box('Δ', frobenius.Ty(frobenius.Ob('Node')), frobenius.Ty(frobenius.Ob('Node'), frobenius.Ob('Node'))) is_yaml_box=False
+DEBUG: construct_dispatch box=YamlBox(kind=Scalar, tag='', ...) is_yaml_box=True
+DEBUG: construct_box kind='Scalar' name='Scalar' tag=''
+DEBUG: construct_dispatch box=YamlBox(kind=Scalar, tag='', ...) is_yaml_box=True
+DEBUG: construct_box kind='Scalar' name='Scalar' tag=''
+DEBUG: construct_dispatch box=YamlBox(kind=Scalar, tag='', ...) is_yaml_box=True
+DEBUG: construct_box kind='Scalar' name='Scalar' tag=''
+DEBUG: construct_dispatch box=YamlBox(kind=Scalar, tag='', ...) is_yaml_box=True
+DEBUG: construct_box kind='Scalar' name='Scalar' tag=''
+DEBUG: construct_dispatch box=frobenius.Box('μ', frobenius.Ty(frobenius.Ob('Node'), frobenius.Ob('Node')), frobenius.Ty(frobenius.Ob('Node'))) is_yaml_box=False
+DEBUG: construct_dispatch box=frobenius.Box('Δ', frobenius.Ty(frobenius.Ob('Node')), frobenius.Ty(frobenius.Ob('Node'), frobenius.Ob('Node'))) is_yaml_box=False
+DEBUG: construct_dispatch box=YamlBox(kind=Scalar, tag='', ...) is_yaml_box=True
+DEBUG: construct_box kind='Scalar' name='Scalar' tag=''
+DEBUG: construct_dispatch box=YamlBox(kind=Scalar, tag='', ...) is_yaml_box=True
+DEBUG: construct_box kind='Scalar' name='Scalar' tag=''
+DEBUG: construct_dispatch box=YamlBox(kind=Scalar, tag='', ...) is_yaml_box=True
+DEBUG: construct_box kind='Scalar' name='Scalar' tag=''
+DEBUG: construct_dispatch box=YamlBox(kind=Scalar, tag='', ...) is_yaml_box=True
+DEBUG: construct_box kind='Scalar' name='Scalar' tag=''
+DEBUG: construct_dispatch box=frobenius.Box('μ', frobenius.Ty(frobenius.Ob('Node'), frobenius.Ob('Node')), frobenius.Ty(frobenius.Ob('Node'))) is_yaml_box=False
+DEBUG: construct_dispatch box=frobenius.Box('μ', frobenius.Ty(frobenius.Ob('Node'), frobenius.Ob('Node'), frobenius.Ob('Node')), frobenius.Ty(frobenius.Ob('Node'))) is_yaml_box=False
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/colltoaction/GitHub/titi-org/titi/lib/computer/__main__.py", line 26, in <module>
+    asyncio.run(main())
+    ~~~~~~~~~~~^^^^^^^^
+  File "/home/colltoaction/miniconda3/lib/python3.13/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ~~~~~~~~~~^^^^^^
+  File "/home/colltoaction/miniconda3/lib/python3.13/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/home/colltoaction/miniconda3/lib/python3.13/asyncio/base_events.py", line 725, in run_until_complete
+    return future.result()
+           ~~~~~~~~~~~~~^^
+  File "/home/colltoaction/GitHub/titi-org/titi/lib/computer/__main__.py", line 21, in main
+    diag = yaml(Path(script_path).read_text())
+  File "/home/colltoaction/GitHub/titi-org/titi/lib/computer/yaml/__init__.py", line 115, in yaml
+    return load(source)
+  File "/home/colltoaction/GitHub/titi-org/titi/lib/computer/yaml/__init__.py", line 110, in <lambda>
+    load = lambda source: construct_functor(compose_functor(impl_parse(source)))
+                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/colltoaction/GitHub/titi-org/titi/lib/computer/yaml/__init__.py", line 20, in __call__
+    return self._fn(*args, **kwargs)
+           ~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/colltoaction/GitHub/titi-org/titi/lib/computer/yaml/__init__.py", line 104, in _construct_functor_wrapped
+    return _construct_functor_obj(diag)
+  File "/home/colltoaction/miniconda3/lib/python3.13/site-packages/discopy/closed.py", line 382, in __call__
+    return super().__call__(other)
+           ~~~~~~~~~~~~~~~~^^^^^^^
+  File "/home/colltoaction/miniconda3/lib/python3.13/site-packages/discopy/monoidal.py", line 1129, in __call__
+    return super().__call__(other)
+           ~~~~~~~~~~~~~~~~^^^^^^^
+  File "/home/colltoaction/miniconda3/lib/python3.13/site-packages/discopy/cat.py", line 905, in __call__
+    result = self.ar[other]
+             ~~~~~~~^^^^^^^
+  File "/home/colltoaction/miniconda3/lib/python3.13/site-packages/discopy/utils.py", line 73, in __getitem__
+    else self.mapping(item)
+         ~~~~~~~~~~~~^^^^^^
+  File "/home/colltoaction/GitHub/titi-org/titi/lib/computer/yaml/__init__.py", line 70, in construct_dispatch
+    res = con.construct_box(box)
+  File "/home/colltoaction/GitHub/titi-org/titi/lib/computer/yaml/construct.py", line 138, in construct_box
+    inside = computer.yaml.construct_functor(nested)
+  File "/home/colltoaction/GitHub/titi-org/titi/lib/computer/yaml/__init__.py", line 20, in __call__
+    return self._fn(*args, **kwargs)
+           ~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/colltoaction/GitHub/titi-org/titi/lib/computer/yaml/__init__.py", line 104, in _construct_functor_wrapped
+    return _construct_functor_obj(diag)
+  File "/home/colltoaction/miniconda3/lib/python3.13/site-packages/discopy/closed.py", line 382, in __call__
+    return super().__call__(other)
+           ~~~~~~~~~~~~~~~~^^^^^^^
+  File "/home/colltoaction/miniconda3/lib/python3.13/site-packages/discopy/monoidal.py", line 1129, in __call__
+    return super().__call__(other)
+           ~~~~~~~~~~~~~~~~^^^^^^^
+  File "/home/colltoaction/miniconda3/lib/python3.13/site-packages/discopy/cat.py", line 905, in __call__
+    result = self.ar[other]
+             ~~~~~~~^^^^^^^
+  File "/home/colltoaction/miniconda3/lib/python3.13/site-packages/discopy/utils.py", line 73, in __getitem__
+    else self.mapping(item)
+         ~~~~~~~~~~~~^^^^^^
+  File "/home/colltoaction/GitHub/titi-org/titi/lib/computer/yaml/__init__.py", line 70, in construct_dispatch
+    res = con.construct_box(box)
+  File "/home/colltoaction/GitHub/titi-org/titi/lib/computer/yaml/construct.py", line 66, in construct_box
+    for k, v in itertools.batched(args, 2):
+        ^^^^
+ValueError: not enough values to unpack (expected 2, got 1)

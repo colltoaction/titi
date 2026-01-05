@@ -25,23 +25,39 @@ def extract_args(box):
     """Recursively extract static arguments from boxes, following representation kinds."""
     if hasattr(box, 'kind') and box.kind == "Scalar":
         val = getattr(box, 'value', None)
-        if not val: return ()
-        return (str(val),)
+        return (str(val),) if val is not None else ()
     
-    nested = getattr(box, 'nested', None)
-    if nested is not None: 
+    # If it's a diagram (composition or tensor), recurse its boxes
+    if hasattr(box, 'boxes') and not hasattr(box, 'kind'):
         args = []
-        # If nested is a diagram, iterate its boxes
-        if hasattr(nested, 'boxes'):
-            for b in nested.boxes:
-                if hasattr(b, 'kind'):
-                    args.extend(extract_args(b))
-        # If nested is a single box or object
-        elif hasattr(nested, 'kind'):
-             args.extend(extract_args(nested))
-             
+        for b in box.boxes:
+            b_name = getattr(b, 'name', '')
+            if b_name in ["Δ", "μ", "ε"]: continue
+            args.extend(extract_args(b))
         return tuple(args)
+
+    # If it's a YamlBox with children
+    children = getattr(box, 'children', None)
+    if children:
+        args = []
+        for item in children:
+            args.extend(extract_args(item))
+        return tuple(args)
+    
+    # If it's a YamlBox with nested content
+    nested = getattr(box, 'nested', None)
+    if nested:
+        return extract_args(nested)
+
     return ()
+
+def sequential_compose(items):
+    import computer.yaml
+    if not items: return closed.Id(Language)
+    res = computer.yaml.construct_functor(items[0])
+    for item in items[1:]:
+        res = res >> computer.yaml.construct_functor(item)
+    return res
 
 def construct_box(box) -> closed.Diagram:
     import computer.yaml
@@ -53,12 +69,24 @@ def construct_box(box) -> closed.Diagram:
     kind = getattr(box, 'kind', name)
     anchor_name = getattr(box, 'anchor_name', None)
 
-    # Debug
-    # print(f"DEBUG: construct_box kind={kind!r} name={name!r} tag={tag!r}", file=__import__('sys').stderr)
-
     # 1. Handle Titi Special Case
-    if kind == "Titi" or tag == "titi":
+    if kind == "Titi" or tag == "titi" or tag == "titi/script":
+        # Initial inside is the whole nested structure
         inside = computer.yaml.construct_functor(nested)
+        
+        if tag == "titi/script":
+            # Extract 'steps' from the mapping children
+            children = getattr(box, 'children', [])
+            for pair in children:
+                # pair is a K >> V diagram
+                if hasattr(pair, 'boxes') and len(pair.boxes) >= 2:
+                    k_box, v_box = pair.boxes[0], pair.boxes[1]
+                    k_val = getattr(k_box, 'value', None) or getattr(k_box, 'name', '')
+                    if k_val == "steps":
+                         # Found steps! Re-assign inside to be JUST the steps
+                         inside = computer.yaml.construct_functor(v_box)
+                         break
+            
         start = Titi.read_stdin
         # Match inside domain
         n_in = len(inside.dom)
@@ -76,10 +104,8 @@ def construct_box(box) -> closed.Diagram:
                 inside = inside >> make_merge(n_out)
             core = start >> inside >> Titi.printer
         
-        # Ensure core codomain is Ty() before passing to final Data box
-        if len(core.cod) > 0:
-            core = core >> Discard(core.cod)
-        
+        if len(core.cod) == 0:
+            return core @ Data("")
         return core >> Data("")
 
     # 2. Handle Anchor
@@ -101,14 +127,17 @@ def construct_box(box) -> closed.Diagram:
         # Fall through to default tag handling if tagged
 
     # Special: Treat untagged sequences as pipelines (prefer >>)
-    is_seq = kind == "Sequence" and not tag
-    has_inside = hasattr(nested, 'inside') or isinstance(nested, list)
-    if is_seq and has_inside:
-          items = nested.inside if hasattr(nested, 'inside') else nested
-          return sequential_compose(items)
+    is_seq = (kind == "Sequence" or name == "Sequence") and not tag
+    if is_seq:
+          items = getattr(box, 'children', [])
+          if not items and hasattr(nested, 'inside'): items = nested.inside
+          if not items and isinstance(nested, list): items = nested
+          if items:
+              return sequential_compose(items)
     
     if kind == "Stream":
-          items = nested.inside if hasattr(nested, 'inside') else nested
+          items = getattr(box, 'children', [])
+          if not items and hasattr(nested, 'inside'): items = nested.inside
           return Program("stream", (items,))
 
     if nested is None:
@@ -117,7 +146,24 @@ def construct_box(box) -> closed.Diagram:
          inside = computer.yaml.construct_functor(nested)
 
     if kind == "Mapping" and not tag:
-        # Raw tensor representation for untagged mappings
+        # Detect Command Mapping (e.g. { sh: "ls" })
+        children = getattr(box, 'children', [])
+        for pair in children:
+            # pair is K >> V diagram
+            if hasattr(pair, 'boxes') and len(pair.boxes) >= 2:
+                k_box, v_box = pair.boxes[0], pair.boxes[1]
+                k_val = getattr(k_box, 'value', None) or getattr(k_box, 'name', '')
+                if k_val == 'sh':
+                    # Value might be a Scalar or a nested Diagram
+                    val = getattr(v_box, 'value', None)
+                    if val is None:
+                         # Try extracting from subdiagram
+                         v_args = extract_args(v_box)
+                         if v_args: val = v_args[0]
+                         
+                    if val:
+                        return Program("sh", ("-c", val))
+                             
         return inside
 
     # Trace back algebraic ops
@@ -127,70 +173,11 @@ def construct_box(box) -> closed.Diagram:
 
     if tag and kind not in ["Titi"]:
         if tag.lower() == "data":
-             # If inside is Data box, we want its name. 
-             # nested for a tagged scalar is the Scalar box. 
-             # inside is already construct_functor(nested) -> Data(val)
              if hasattr(inside, 'name'):
                   return Data(inside.name)
              return Data(value)
-             
-        # Default: create Program with tag and args
+        # Default: treat as a command named 'tag' with 'inside' as arguments
         args = extract_args(box)
         return Program(tag, args)
 
     return inside
-
-def sequential_compose(items: list) -> closed.Diagram:
-    """
-    Helper to compose a list of items.
-    Prefer strict sequential composition (>>) for pipelines.
-    Fall back to 'Accumulative Tap' only if domains/codomains don't match
-    or if multiple outputs are desired (though usually we want to see everything).
-    """
-    import computer
-    from ..core import Language, Discard, make_copy, make_merge, Copy, Merge
-    from discopy import closed
-    
-    res = None
-    if not items: return closed.Id(Language)
-    
-    # Edge case: If 1 item and it's a Program, just return it directly (unwrap)
-    if len(items) == 1:
-        return computer.yaml.construct_functor(items[0])
-
-    for layer in items:
-        layer_diag = computer.yaml.construct_functor(layer)
-        if res is None:
-            res = layer_diag
-        else:
-            n_res = len(res.cod)
-            n_layer = len(layer_diag.dom)
-            
-            # --- PIPE First ---
-            if n_res == n_layer and n_res > 0:
-                 # Standard pipeline: echo 1 >> awk ...
-                 res = res >> layer_diag
-            # --- TAP Second (Accumulative) ---
-            elif n_res == 1 and n_layer == 1:
-                 # If they COULD pipe but we want to see both? 
-                 # Actually, most users expect pipelines in sequences. 
-                 # But some might expect "log-like" behavior. 
-                 # Given the current tests, "Accumulative Tap" was intended for untagged seqs.
-                 # Let's keep it as a fallback or explicit if it was the previous behavior.
-                 res = make_copy(2) >> (res @ layer_diag) >> make_merge(2)
-            # --- TENSOR Third ---
-            elif n_layer == 0:
-                res = res @ layer_diag
-            elif n_res == 0:
-                res = res >> layer_diag
-            elif n_res < n_layer:
-                if n_res == 1:
-                    res = res >> make_copy(n_layer) >> layer_diag
-                else: res = res >> layer_diag
-            elif n_res > n_layer:
-                if n_layer == 1:
-                    res = res >> make_merge(n_res) >> layer_diag
-                else:
-                    extra = n_res - n_layer
-                    res = res >> (closed.Id(Language ** n_layer) @ Discard(Language ** extra)) >> layer_diag
-    return res

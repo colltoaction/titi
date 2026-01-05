@@ -3,6 +3,7 @@ from typing import Any, TypeVar, Dict, Callable
 from discopy import closed, symmetric, frobenius
 from .asyncio import run_command, unwrap
 import discopy
+import sys
 from . import python
 
 T = TypeVar("T")
@@ -57,7 +58,7 @@ def exec_box(box: closed.Box) -> Process:
         
         box_name = box.name
         box_kind = get_attr(box, 'kind', box_name)
-        # print(f"DEBUG: exec_box name='{box_name}' kind='{box_kind}' args={args_data}", file=sys.stderr)
+        print(f"DEBUG: exec_box name='{box_name}' kind='{box_kind}' args={args_data}", file=sys.stderr)
 
         if box_kind == "Anchor" or box_name.lower() == "anchor" or box_name.startswith("Anchor"):
             name = get_attr(box, 'anchor_name')

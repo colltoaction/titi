@@ -177,10 +177,16 @@ async def to_bytes(item: Any, loop: EventLoop, hooks: dict) -> bytes:
         return chunk if isinstance(chunk, bytes) else str(chunk).encode()
     return hooks['value_to_bytes'](val)
 
-async def unwrap_to_str(item: Any, loop: EventLoop, hooks: dict) -> str:
-    """Unwrap a value and return it as a string."""
-    res = await to_bytes(item, loop, hooks)
-    return res.decode()
+async def to_str(item: Any, loop: EventLoop, hooks: dict) -> str:
+    """Convert any value to string asynchronously."""
+    return (await to_bytes(item, loop, hooks)).decode()
+
+async def resolve_fspath(name_str: str, hooks: dict) -> str:
+    """Resolve executable path using hooks or fallback."""
+    if 'fspath' in hooks:
+        return hooks['fspath'](name_str)
+    import shutil
+    return shutil.which(name_str) or name_str
 
 async def drain_stream(stream: Any):
     """Lazily read and yield chunks from a stream."""
@@ -237,10 +243,10 @@ async def feed_stdin(loop: EventLoop, stdin: Any, process: asyncio.subprocess.Pr
 async def run_command(runner: Callable, loop: EventLoop, 
                      name: Any, args: Sequence[Any], stdin: Any, hooks: dict) -> Any:
     """Starts an async subprocess and returns its output stream."""
-    from computer import get_anchor, set_anchor
+    from . import get_anchor, set_anchor
     
     # 1. Recursive anchor check
-    name_str = await unwrap_to_str(name, loop, hooks)
+    name_str = await to_str(name, loop, hooks)
     item = get_anchor(name_str)
     if item is not None:
          if not callable(item):
@@ -249,14 +255,14 @@ async def run_command(runner: Callable, loop: EventLoop,
          return await unwrap(item(stdin), loop)
 
     # 2. Execute subprocess
-    args_str = [await unwrap_to_str(a, loop, hooks) for a in args]
+    args_str = [await to_str(a, loop, hooks) for a in args]
     
 
     
     # xargs as a GUARD (Special Case)
     if name_str == "xargs":
          process = await asyncio.create_subprocess_exec(
-             hooks['fspath'](name_str), *args_str,
+             await resolve_fspath(name_str, hooks), *args_str,
              stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
          )
          await feed_stdin(loop, stdin, process, hooks)
@@ -264,7 +270,7 @@ async def run_command(runner: Callable, loop: EventLoop,
          return None if process.returncode != 0 else (stdout_data if stdout_data.strip() else stdin)
 
     process = await asyncio.create_subprocess_exec(
-        hooks['fspath'](name_str), *args_str,
+        await resolve_fspath(name_str, hooks), *args_str,
         stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT
     )
     

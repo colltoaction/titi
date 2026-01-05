@@ -1,0 +1,45 @@
+DEBUG: impl_parse diag=Document
+DEBUG: _construct_functor_wrapped diag=YamlBox(kind=Document, tag='', ...)
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/colltoaction/GitHub/titi-org/titi/lib/computer/__main__.py", line 26, in <module>
+    asyncio.run(main())
+    ~~~~~~~~~~~^^^^^^^^
+  File "/home/colltoaction/miniconda3/lib/python3.13/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ~~~~~~~~~~^^^^^^
+  File "/home/colltoaction/miniconda3/lib/python3.13/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/home/colltoaction/miniconda3/lib/python3.13/asyncio/base_events.py", line 725, in run_until_complete
+    return future.result()
+           ~~~~~~~~~~~~~^^
+  File "/home/colltoaction/GitHub/titi-org/titi/lib/computer/__main__.py", line 21, in main
+    diag = yaml(Path(script_path).read_text())
+  File "/home/colltoaction/GitHub/titi-org/titi/lib/computer/yaml/__init__.py", line 115, in yaml
+    return load(source)
+  File "/home/colltoaction/GitHub/titi-org/titi/lib/computer/yaml/__init__.py", line 110, in <lambda>
+    load = lambda source: construct_functor(compose_functor(impl_parse(source)))
+                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/colltoaction/GitHub/titi-org/titi/lib/computer/yaml/__init__.py", line 20, in __call__
+    return self._fn(*args, **kwargs)
+           ~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/colltoaction/GitHub/titi-org/titi/lib/computer/yaml/__init__.py", line 104, in _construct_functor_wrapped
+    return _construct_functor_obj(diag)
+  File "/home/colltoaction/miniconda3/lib/python3.13/site-packages/discopy/closed.py", line 382, in __call__
+    return super().__call__(other)
+           ~~~~~~~~~~~~~~~~^^^^^^^
+  File "/home/colltoaction/miniconda3/lib/python3.13/site-packages/discopy/monoidal.py", line 1129, in __call__
+    return super().__call__(other)
+           ~~~~~~~~~~~~~~~~^^^^^^^
+  File "/home/colltoaction/miniconda3/lib/python3.13/site-packages/discopy/cat.py", line 905, in __call__
+    result = self.ar[other]
+             ~~~~~~~^^^^^^^
+  File "/home/colltoaction/miniconda3/lib/python3.13/site-packages/discopy/utils.py", line 73, in __getitem__
+    else self.mapping(item)
+         ~~~~~~~~~~~~^^^^^^
+  File "/home/colltoaction/GitHub/titi-org/titi/lib/computer/yaml/__init__.py", line 62, in construct_dispatch
+    target_cod = Language ** n_cod
+                             ^^^^^
+NameError: name 'n_cod' is not defined. Did you mean: 'n_dom'?

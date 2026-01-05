@@ -65,6 +65,7 @@ def construct_dispatch(box: Any) -> closed.Diagram:
     # raise RuntimeError(f"DEBUG: construct_dispatch box={box!r} type={type(box)} base={type(box).__bases__}")
 
     is_yaml_box = isinstance(box, ren.YamlBox) or type(box).__name__ == "YamlBox"
+    print(f"DEBUG: construct_dispatch box={box!r} type={type(box)} is_yaml_box={is_yaml_box}", file=__import__('sys').stderr)
     if is_yaml_box:
         res = con.construct_box(box)
     elif isinstance(box, (closed.Box, frobenius.Box)):
@@ -93,6 +94,7 @@ _construct_functor_obj = closed.Functor(
 )
 
 def _construct_functor_wrapped(diag: Any) -> closed.Diagram:
+    print(f"DEBUG: _construct_functor_wrapped diag={diag!r}", file=__import__('sys').stderr)
     if isinstance(diag, list):
         # Default to tensor product for plain lists
         res = None

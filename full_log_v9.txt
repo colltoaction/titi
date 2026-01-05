@@ -1,0 +1,72 @@
+DEBUG: impl_parse diag=Document
+DEBUG: _construct_functor_wrapped diag=YamlBox(kind=Document, tag='', ...)
+DEBUG: construct_dispatch box=YamlBox(kind=Document, tag='', ...) type=<class 'computer.yaml.representation.YamlBox'> is_yaml_box=True
+DEBUG: _construct_functor_wrapped diag=YamlBox(kind=Tagged, tag='titi/script', ...)
+DEBUG: construct_dispatch box=YamlBox(kind=Tagged, tag='titi/script', ...) type=<class 'computer.yaml.representation.YamlBox'> is_yaml_box=True
+DEBUG: _construct_functor_wrapped diag=YamlBox(kind=Mapping, tag='', ...)
+DEBUG: construct_dispatch box=YamlBox(kind=Mapping, tag='', ...) type=<class 'computer.yaml.representation.YamlBox'> is_yaml_box=True
+DEBUG: _construct_functor_wrapped diag=frobenius.Diagram(inside=(rigid.Layer(frobenius.Ty(), frobenius.Box('Δ', frobenius.Ty(frobenius.Ob('Node')), frobenius.Ty(frobenius.Ob('Node'), frobenius.Ob('Node'), frobenius.Ob('Node'))), frobenius.Ty()), rigid.Layer(frobenius.Ty(), YamlBox(kind=Scalar, tag='', ...), frobenius.Ty(frobenius.Ob('Node'), frobenius.Ob('Node'))), rigid.Layer(frobenius.Ty(), YamlBox(kind=Scalar, tag='', ...), frobenius.Ty(frobenius.Ob('Node'), frobenius.Ob('Node'))), rigid.Layer(frobenius.Ty(frobenius.Ob('Node')), YamlBox(kind=Scalar, tag='', ...), frobenius.Ty(frobenius.Ob('Node'))), rigid.Layer(frobenius.Ty(frobenius.Ob('Node')), YamlBox(kind=Scalar, tag='', ...), frobenius.Ty(frobenius.Ob('Node'))), rigid.Layer(frobenius.Ty(frobenius.Ob('Node'), frobenius.Ob('Node')), YamlBox(kind=Scalar, tag='', ...), frobenius.Ty()), rigid.Layer(frobenius.Ty(frobenius.Ob('Node'), frobenius.Ob('Node')), YamlBox(kind=Sequence, tag='', ...), frobenius.Ty()), rigid.Layer(frobenius.Ty(), frobenius.Box('μ', frobenius.Ty(frobenius.Ob('Node'), frobenius.Ob('Node'), frobenius.Ob('Node')), frobenius.Ty(frobenius.Ob('Node'))), frobenius.Ty())), dom=frobenius.Ty(frobenius.Ob('Node')), cod=frobenius.Ty(frobenius.Ob('Node')))
+DEBUG: construct_dispatch box=frobenius.Box('Δ', frobenius.Ty(frobenius.Ob('Node')), frobenius.Ty(frobenius.Ob('Node'), frobenius.Ob('Node'), frobenius.Ob('Node'))) type=<class 'discopy.frobenius.Box'> is_yaml_box=False
+DEBUG: construct_dispatch box=YamlBox(kind=Scalar, tag='', ...) type=<class 'computer.yaml.representation.YamlBox'> is_yaml_box=True
+DEBUG: construct_dispatch box=YamlBox(kind=Scalar, tag='', ...) type=<class 'computer.yaml.representation.YamlBox'> is_yaml_box=True
+DEBUG: construct_dispatch box=YamlBox(kind=Scalar, tag='', ...) type=<class 'computer.yaml.representation.YamlBox'> is_yaml_box=True
+DEBUG: construct_dispatch box=YamlBox(kind=Scalar, tag='', ...) type=<class 'computer.yaml.representation.YamlBox'> is_yaml_box=True
+DEBUG: construct_dispatch box=YamlBox(kind=Scalar, tag='', ...) type=<class 'computer.yaml.representation.YamlBox'> is_yaml_box=True
+DEBUG: construct_dispatch box=YamlBox(kind=Sequence, tag='', ...) type=<class 'computer.yaml.representation.YamlBox'> is_yaml_box=True
+DEBUG: _construct_functor_wrapped diag=YamlBox(kind=Mapping, tag='', ...)
+DEBUG: construct_dispatch box=YamlBox(kind=Mapping, tag='', ...) type=<class 'computer.yaml.representation.YamlBox'> is_yaml_box=True
+DEBUG: _construct_functor_wrapped diag=frobenius.Diagram(inside=(rigid.Layer(frobenius.Ty(), frobenius.Box('Δ', frobenius.Ty(frobenius.Ob('Node')), frobenius.Ty(frobenius.Ob('Node'), frobenius.Ob('Node'))), frobenius.Ty()), rigid.Layer(frobenius.Ty(), YamlBox(kind=Scalar, tag='', ...), frobenius.Ty(frobenius.Ob('Node'))), rigid.Layer(frobenius.Ty(), YamlBox(kind=Scalar, tag='', ...), frobenius.Ty(frobenius.Ob('Node'))), rigid.Layer(frobenius.Ty(frobenius.Ob('Node')), YamlBox(kind=Scalar, tag='', ...), frobenius.Ty()), rigid.Layer(frobenius.Ty(frobenius.Ob('Node')), YamlBox(kind=Scalar, tag='', ...), frobenius.Ty()), rigid.Layer(frobenius.Ty(), frobenius.Box('μ', frobenius.Ty(frobenius.Ob('Node'), frobenius.Ob('Node')), frobenius.Ty(frobenius.Ob('Node'))), frobenius.Ty())), dom=frobenius.Ty(frobenius.Ob('Node')), cod=frobenius.Ty(frobenius.Ob('Node')))
+DEBUG: construct_dispatch box=frobenius.Box('Δ', frobenius.Ty(frobenius.Ob('Node')), frobenius.Ty(frobenius.Ob('Node'), frobenius.Ob('Node'))) type=<class 'discopy.frobenius.Box'> is_yaml_box=False
+DEBUG: construct_dispatch box=YamlBox(kind=Scalar, tag='', ...) type=<class 'computer.yaml.representation.YamlBox'> is_yaml_box=True
+DEBUG: construct_dispatch box=YamlBox(kind=Scalar, tag='', ...) type=<class 'computer.yaml.representation.YamlBox'> is_yaml_box=True
+DEBUG: construct_dispatch box=YamlBox(kind=Scalar, tag='', ...) type=<class 'computer.yaml.representation.YamlBox'> is_yaml_box=True
+DEBUG: construct_dispatch box=YamlBox(kind=Scalar, tag='', ...) type=<class 'computer.yaml.representation.YamlBox'> is_yaml_box=True
+DEBUG: construct_dispatch box=frobenius.Box('μ', frobenius.Ty(frobenius.Ob('Node'), frobenius.Ob('Node')), frobenius.Ty(frobenius.Ob('Node'))) type=<class 'discopy.frobenius.Box'> is_yaml_box=False
+DEBUG: _construct_functor_wrapped diag=YamlBox(kind=Mapping, tag='', ...)
+DEBUG: construct_dispatch box=YamlBox(kind=Mapping, tag='', ...) type=<class 'computer.yaml.representation.YamlBox'> is_yaml_box=True
+DEBUG: _construct_functor_wrapped diag=frobenius.Diagram(inside=(rigid.Layer(frobenius.Ty(), frobenius.Box('Δ', frobenius.Ty(frobenius.Ob('Node')), frobenius.Ty(frobenius.Ob('Node'), frobenius.Ob('Node'))), frobenius.Ty()), rigid.Layer(frobenius.Ty(), YamlBox(kind=Scalar, tag='', ...), frobenius.Ty(frobenius.Ob('Node'))), rigid.Layer(frobenius.Ty(), YamlBox(kind=Scalar, tag='', ...), frobenius.Ty(frobenius.Ob('Node'))), rigid.Layer(frobenius.Ty(frobenius.Ob('Node')), YamlBox(kind=Scalar, tag='', ...), frobenius.Ty()), rigid.Layer(frobenius.Ty(frobenius.Ob('Node')), YamlBox(kind=Scalar, tag='', ...), frobenius.Ty()), rigid.Layer(frobenius.Ty(), frobenius.Box('μ', frobenius.Ty(frobenius.Ob('Node'), frobenius.Ob('Node')), frobenius.Ty(frobenius.Ob('Node'))), frobenius.Ty())), dom=frobenius.Ty(frobenius.Ob('Node')), cod=frobenius.Ty(frobenius.Ob('Node')))
+DEBUG: construct_dispatch box=frobenius.Box('Δ', frobenius.Ty(frobenius.Ob('Node')), frobenius.Ty(frobenius.Ob('Node'), frobenius.Ob('Node'))) type=<class 'discopy.frobenius.Box'> is_yaml_box=False
+DEBUG: construct_dispatch box=YamlBox(kind=Scalar, tag='', ...) type=<class 'computer.yaml.representation.YamlBox'> is_yaml_box=True
+DEBUG: construct_dispatch box=YamlBox(kind=Scalar, tag='', ...) type=<class 'computer.yaml.representation.YamlBox'> is_yaml_box=True
+DEBUG: construct_dispatch box=YamlBox(kind=Scalar, tag='', ...) type=<class 'computer.yaml.representation.YamlBox'> is_yaml_box=True
+DEBUG: construct_dispatch box=YamlBox(kind=Scalar, tag='', ...) type=<class 'computer.yaml.representation.YamlBox'> is_yaml_box=True
+DEBUG: construct_dispatch box=frobenius.Box('μ', frobenius.Ty(frobenius.Ob('Node'), frobenius.Ob('Node')), frobenius.Ty(frobenius.Ob('Node'))) type=<class 'discopy.frobenius.Box'> is_yaml_box=False
+DEBUG: construct_dispatch box=frobenius.Box('μ', frobenius.Ty(frobenius.Ob('Node'), frobenius.Ob('Node'), frobenius.Ob('Node')), frobenius.Ty(frobenius.Ob('Node'))) type=<class 'discopy.frobenius.Box'> is_yaml_box=False
+DEBUG: exec_box name='read_stdin' kind='read_stdin' args=()
+DEBUG: exec_box name='name' kind='name' args=()
+DEBUG: exec_box name='seal' kind='seal' args=()
+DEBUG: exec_box name='description' kind='description' args=()
+DEBUG: exec_box name='Seal the Genesis Quine' kind='Seal the Genesis Quine' args=()
+DEBUG: exec_box name='steps' kind='steps' args=()
+DEBUG: exec_box name='sh' kind='sh' args=('-c', 'git checkout --orphan genesis_reboot\\ngit reset\\ngit add boot\\nexport GIT_AUTHOR_DATE=\\"1970-01-01T00:00:00 +0000\\"\\nexport GIT_COMMITTER_DATE=\\"1970-01-01T00:00:00 +0000\\"\\ngit commit --allow-empty -F boot\\ngit tag -f genesis')
+DEBUG: exec_box name='sh' kind='sh' args=('-c', 'git add .\\nexport GIT_AUTHOR_DATE=\\"2026-01-01T00:00:00 +0000\\"\\nexport GIT_COMMITTER_DATE=\\"2026-01-01T00:00:00 +0000\\"\\ngit commit -m \\"Initialize Titi Monoidal Computer\\"\\ngit branch -M genesis')
+DEBUG: exec_box name='print' kind='print' args=()
+DEBUG: printer val=b"sealSeal the Genesis Quineerror: unknown switch `m'\nusage: git add [<options>] [--] <pathspec>...\n\n    -n, --[no-]dry-run    dry run\n    -v, --[no-]verbose    be verbose\n\n    -i, --[no-]interactive\n                          interactive picking\n    -p, --[no-]patch      select hunks interactively\n    -e, --[no-]edit       edit current diff and apply\n    -f, --[no-]force      allow adding otherwise ignored files\n    -u, --[no-]update     update tracked files\n    --[no-]renormalize    renormalize EOL of tracked files (implies -u)\n    -N, --[no-]intent-to-add\n                          record only the fact that the path will be added later\n    -A, --[no-]all        add changes from all tracked and untracked files\n    --[no-]ignore-removal ignore paths removed in the working tree (same as --no-all)\n    --[no-]refresh        don't add, only refresh the index\n    --[no-]ignore-errors  just skip files which cannot be added because of errors\n    --[no-]ignore-missing check if - even missing - files are ignored in dry run\n    --[no-]sparse         allow updating entries outside of the sparse-checkout cone\n    --[no-]chmod (+|-)x   override the executable bit of the listed files\n    --[no-]pathspec-from-file <file>\n                          read pathspec from file\n    --[no-]pathspec-file-nul\n                          with --pathspec-from-file, pathspec elements are separated with NUL character\n\n"
+sealSeal the Genesis Quineerror: unknown switch `m'
+usage: git add [<options>] [--] <pathspec>...
+
+    -n, --[no-]dry-run    dry run
+    -v, --[no-]verbose    be verbose
+
+    -i, --[no-]interactive
+                          interactive picking
+    -p, --[no-]patch      select hunks interactively
+    -e, --[no-]edit       edit current diff and apply
+    -f, --[no-]force      allow adding otherwise ignored files
+    -u, --[no-]update     update tracked files
+    --[no-]renormalize    renormalize EOL of tracked files (implies -u)
+    -N, --[no-]intent-to-add
+                          record only the fact that the path will be added later
+    -A, --[no-]all        add changes from all tracked and untracked files
+    --[no-]ignore-removal ignore paths removed in the working tree (same as --no-all)
+    --[no-]refresh        don't add, only refresh the index
+    --[no-]ignore-errors  just skip files which cannot be added because of errors
+    --[no-]ignore-missing check if - even missing - files are ignored in dry run
+    --[no-]sparse         allow updating entries outside of the sparse-checkout cone
+    --[no-]chmod (+|-)x   override the executable bit of the listed files
+    --[no-]pathspec-from-file <file>
+                          read pathspec from file
+    --[no-]pathspec-file-nul
+                          with --pathspec-from-file, pathspec elements are separated with NUL character
+
+DEBUG: exec_box name='' kind='' args=()

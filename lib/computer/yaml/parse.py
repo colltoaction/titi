@@ -2,6 +2,7 @@ from __future__ import annotations
 from typing import Any
 from itertools import batched
 from discopy import frobenius, monoidal, closed
+import sys
 
 # Import the C-based parser bridge
 from .parser_bridge import YAMLParserBridge
@@ -66,7 +67,9 @@ def impl_parse(source) -> closed.Diagram:
     parser = get_parser()
     if parser is not None:
         try:
-            return parser.parse(source_str)
+            diag = parser.parse(source_str)
+            print(f"DEBUG: impl_parse diag={diag}", file=sys.stderr)
+            return diag
         except Exception as e:
             raise ValueError(f"Parser error: {e}")
             

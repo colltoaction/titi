@@ -12,7 +12,7 @@ from __future__ import annotations
 from typing import Any
 from discopy import closed, frobenius
 from ..core import Language
-from .representation import Scalar, Sequence, Mapping, Alias, Anchor, Node, YamlBox
+from .representation import Scalar, Sequence, Mapping, Alias, Anchor, Node, YamlBox, Document
 import subprocess
 import json
 import os
@@ -153,46 +153,65 @@ class YAMLParserBridge:
             Diagram representing this node
         """
         node_type = node.get('type', '')
+        children = node.get('children', [])
         
+        # Extract properties (TAG, ANCHOR) from children
+        tag = ""
+        anchor = ""
+        other_children = []
+        for child in children:
+            if child['type'] == 'TAG':
+                tag = child['value']
+                if tag.startswith('!'): tag = tag[1:]
+            elif child['type'] == 'ANCHOR':
+                anchor = child['value']
+                if anchor.startswith('&'): anchor = anchor[1:]
+            else:
+                other_children.append(child)
+
+        def wrap_properties(diag):
+            if tag:
+                from .representation import YamlBox
+                diag = YamlBox("Tagged", dom=diag.dom, cod=diag.cod, kind="Tagged", tag=tag, nested=diag)
+            if anchor:
+                from .representation import Anchor
+                diag = Anchor(anchor, diag)
+            return diag
+
         if node_type == 'SCALAR':
-            # Scalar values become Scalar boxes
             value = node.get('value', '')
-            # TODO: Extract tag/anchor from AST if available
-            return Scalar(tag="", value=value)
+            return wrap_properties(Scalar(tag="", value=value))
         
         elif node_type == 'SEQUENCE':
-            # Sequences become nested Sequence boxes
-            children = node.get('children', [])
-            if not children:
-                return Sequence(frobenius.Id(Node), tag="")
+            if not other_children:
+                return wrap_properties(Sequence(frobenius.Id(Node), tag=""))
             
-            # Pass list of children to Sequence; let construct.py handle composition
-            diagrams = [self._convert_node(child) for child in children]
-            return Sequence(diagrams, tag="")
+            diagrams = [self._convert_node(child) for child in other_children]
+            return wrap_properties(Sequence(diagrams, tag=""))
         
         elif node_type == 'MAPPING':
-            # Mappings become nested Mapping boxes with tensor product structure
-            children = node.get('children', [])
-            if not children:
-                return Mapping(frobenius.Id(Node), tag="")
+            if not other_children:
+                return wrap_properties(Mapping(frobenius.Id(Node), tag=""))
             
-            # Children come in pairs (key, value). We compose them: key >> value
-            # This enables keys to act as guards or transformers for values.
             diagrams = []
-            for i in range(0, len(children), 2):
-                if i + 1 < len(children):
-                    key_diag = self._convert_node(children[i])
-                    val_diag = self._convert_node(children[i + 1])
-                    # Compose key and value
-                    # If key is purely declarative, it might just pass through data
-                    # If key is a command (e.g. !xargs), it acts on input and passes to value
+            for i in range(0, len(other_children), 2):
+                if i + 1 < len(other_children):
+                    key_diag = self._convert_node(other_children[i])
+                    val_diag = self._convert_node(other_children[i + 1])
                     pair_diag = key_diag >> val_diag
                     diagrams.append(pair_diag)
             
-            if not diagrams:
-                return Mapping(frobenius.Id(Node), tag="")
-            
-            return Mapping(diagrams, tag="")
+            return wrap_properties(Mapping(diagrams, tag=""))
+        
+        elif node_type == 'DOCUMENT':
+            if not other_children:
+                return Document(frobenius.Id(Node))
+            return Document(self._convert_node(other_children[0]))
+
+        elif node_type == 'STREAM':
+            from .representation import Stream
+            diagrams = [self._convert_node(child) for child in other_children]
+            return Stream(diagrams)
         
         elif node_type == 'ALIAS':
             # Aliases become Alias boxes

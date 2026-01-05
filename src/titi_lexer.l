@@ -32,8 +32,8 @@ const char* tok_name(int tok);
 
 int yylex(void) {
     int ret;
-    if (next_tok != -1) { ret = next_tok; next_tok = -1; return ret; }
-    ret = (q_head < q_tail) ? dequeue() : real_yylex();
+    if (next_tok != -1) { ret = next_tok; next_tok = -1; }
+    else { ret = (q_head < q_tail) ? dequeue() : real_yylex(); }
     return ret;
 }
 
@@ -45,14 +45,13 @@ const char* tok_name(int tok) {
         case COMMA: return "COMMA"; case SEQ_ENTRY: return "SEQ_ENTRY";
         case MAP_KEY: return "MAP_KEY"; case COLON: return "COLON";
         case NEWLINE: return "NEWLINE"; case INDENT: return "INDENT";
-        case DEDENT: return "DEDENT"; case NEWLINE_DEDENT: return "NEWLINE_DEDENT";
-        case NEWLINE_INDENT: return "NEWLINE_INDENT"; case ANCHOR: return "ANCHOR";
+        case DEDENT: return "DEDENT"; case ANCHOR: return "ANCHOR";
         case ALIAS: return "ALIAS"; case TAG: return "TAG";
         case PLAIN_SCALAR: return "PLAIN_SCALAR"; case DQUOTE_STRING: return "DQUOTE_STRING";
         case SQUOTE_STRING: return "SQUOTE_STRING"; case LITERAL: return "LITERAL";
-        case FOLDED: return "FOLDED"; case LITERAL_CONTENT: return "LITERAL_CONTENT";
+        case FOLDED: return "FOLDED"; case DIRECTIVE: return "DIRECTIVE";
         case 0: return "EOF";
-        default: return "CHAR";
+        default: { static char buf[2]; buf[0] = tok; buf[1] = 0; return buf; }
     }
 }
 #define YY_DECL int real_yylex(void)
@@ -72,7 +71,7 @@ SEP         [ \t\n\r,\[\]\{\}]
 %}
 
 <BOL>[ \t]*("#"[^\n\r]*)? { 
-    if (strchr(yytext, '#')) { BEGIN(INITIAL); yyless(strchr(yytext, '#') - yytext); }
+    if (strchr(yytext, '#')) { BEGIN(INITIAL); yyless(strchr(yytext, '#') - yytext); cur_col -= yyleng; }
     else {
         int indent = 0;
         for (int i = 0; i < yyleng; i++) indent += (yytext[i] == '\t') ? 8 - (indent % 8) : 1;
@@ -82,16 +81,14 @@ SEP         [ \t\n\r,\[\]\{\}]
     }
 }
 <BOL>{NEWLINE} { cur_col = 0; return NEWLINE; }
-<BOL>"%"[^\n]* { yylval.str = strdup(yytext); return DIRECTIVE; }
 <BOL><<EOF>>   { while (indent_level > 0) { indent_level--; enqueue(DEDENT); } if (q_head < q_tail) return dequeue(); return 0; }
 <BOL>.         { 
+    cur_col -= yyleng;
     yyless(0); 
     BEGIN(INITIAL); 
     int tok = process_indent(0);
     if (tok) return tok;
 }
-
-<INITIAL>"%"[^\n]* { yylval.str = strdup(yytext); return DIRECTIVE; }
 
 <INITIAL,FLOW>"---"/({SEP}|$) { while(indent_level > 0) { indent_level--; enqueue(DEDENT); } return DOC_START; }
 <INITIAL,FLOW>"..."/({SEP}|$) { while(indent_level > 0) { indent_level--; enqueue(DEDENT); } return DOC_END; }
@@ -104,9 +101,9 @@ SEP         [ \t\n\r,\[\]\{\}]
 <INITIAL,FLOW>"}"                          { if (flow_level > 0 && --flow_level == 0) BEGIN(INITIAL); return RBRACE; }
 <INITIAL,FLOW>":"/([ \t\n\r]|$)            { return COLON; }
 
-<INITIAL,FLOW>"&"[^ \t\n\r,\[\]\{\}]+           { yylval.str = strdup(yytext+1); return ANCHOR; }
-<INITIAL,FLOW>"*"[^ \t\n\r,\[\]\{\}]+           { yylval.str = strdup(yytext+1); return ALIAS; }
-<INITIAL,FLOW>"!"[^ \t\n\r,\[\]\{\}]*           { yylval.str = strdup(yytext+1); return TAG; }
+<INITIAL,FLOW>"&"[^ \t\n\r,\[\]\{\}:]+           { yylval.str = strdup(yytext+1); return ANCHOR; }
+<INITIAL,FLOW>"*"[^ \t\n\r,\[\]\{\}:]+           { yylval.str = strdup(yytext+1); return ALIAS; }
+<INITIAL,FLOW>"!"[^ \t\n\r,\[\]\{\}:]*           { yylval.str = strdup(yytext+1); return TAG; }
 
 <INITIAL,FLOW>\"([^\"\\]|\\(.|\n|\r))*\"           { yylval.str = strndup(yytext+1, yyleng-2); return DQUOTE_STRING; }
 <INITIAL,FLOW>\'([^']|'')*\'                   { yylval.str = strndup(yytext+1, yyleng-2); return SQUOTE_STRING; }
