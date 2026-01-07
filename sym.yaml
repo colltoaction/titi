@@ -1,0 +1,326 @@
+%YAML 1.2.2
+--- !titi
+name: Categorical Symbols and Structures
+version: 1.0.0
+type: symbol-definitions
+description: Formal definitions of categorical structures used in Titi
+
+category-theory:
+  objects:
+    definition: Types, data structures, or abstract entities
+    examples:
+      - Object A
+      - Object B
+      - multi-language-system
+      - pure-c-system
+  
+  morphisms:
+    definition: Functions, transformations, or processes
+    notation: f: A → B
+    examples:
+      - cat_id: A → A
+      - cat_compose: (f: A → B, g: B → C) → (A → C)
+      - remove-dependencies: multi-language → pure-c
+  
+  composition:
+    definition: Combining morphisms sequentially
+    notation: g ∘ f
+    laws:
+      - associativity: h ∘ (g ∘ f) = (h ∘ g) ∘ f
+      - identity: id_B ∘ f = f = f ∘ id_A
+  
+  identity:
+    definition: Morphism that does nothing
+    notation: id_A: A → A
+    property: f ∘ id_A = f = id_B ∘ f
+
+monoidal-category:
+  tensor-product:
+    objects:
+      notation: A ⊗ B
+      definition: Parallel composition of objects
+      implementation: mon_tensor_obj(A, B)
+    
+    morphisms:
+      notation: f ⊗ g
+      definition: Parallel composition of morphisms
+      implementation: mon_tensor_mor(f, g)
+  
+  unit-object:
+    notation: I
+    definition: Identity for tensor product
+    property: I ⊗ A ≅ A ≅ A ⊗ I
+    implementation: mon_unit()
+  
+  braiding:
+    notation: σ_{A,B}: A ⊗ B → B ⊗ A
+    definition: Symmetric swap of tensor factors
+    implementation: mon_swap(A, B)
+  
+  comonoid:
+    copy:
+      notation: Δ_A: A → A ⊗ A
+      definition: Duplication operation
+      implementation: mon_copy(A)
+    
+    delete:
+      notation: ε_A: A → I
+      definition: Discard operation
+      implementation: implicit
+  
+  monoid:
+    merge:
+      notation: ∇_A: A ⊗ A → A
+      definition: Combination operation
+      implementation: mon_merge(A)
+    
+    create:
+      notation: η_A: I → A
+      definition: Creation operation
+      implementation: implicit
+
+node-ast:
+  types:
+    N_SCALAR:
+      value: 0
+      description: Leaf values (strings, numbers)
+      fields: [type, value, tag, anchor, next]
+    
+    N_SEQ:
+      value: 1
+      description: Sequences/lists [a, b, c]
+      fields: [type, children, tag, anchor, next]
+    
+    N_MAP:
+      value: 2
+      description: Mappings/dictionaries {k: v}
+      fields: [type, children, tag, anchor, next]
+    
+    N_STREAM:
+      value: 3
+      description: Document stream
+      fields: [type, children, next]
+    
+    N_NULL:
+      value: 4
+      description: Null/empty value
+      fields: [type, next]
+  
+  structure:
+    definition: |
+      typedef struct Node {
+          int type;
+          char *value;
+          char *tag;
+          char *anchor;
+          struct Node *next;
+          void *children;
+      } Node;
+  
+  operations:
+    - nnew: Create new node
+    - nscalar: Create scalar node
+    - nseq: Create sequence node
+    - nmap: Create map node
+    - nnull: Create null node
+    - nappend: Append to linked list
+    - napply: Apply properties to node
+    - nyaml: Print node as YAML
+
+categorical-operations:
+  cat_id:
+    signature: Object → Morphism
+    semantics: Creates identity morphism for object
+    representation: {!id, dom: A, cod: A}
+    type: N_MAP
+  
+  cat_compose:
+    signature: (Morphism, Morphism) → Morphism
+    semantics: Sequential composition of morphisms
+    representation: {!compose, first: f, second: g}
+    type: N_MAP
+  
+  mon_tensor_obj:
+    signature: (Object, Object) → Object
+    semantics: Parallel composition of objects
+    representation: [!tensor, A, B]
+    type: N_SEQ
+  
+  mon_tensor_mor:
+    signature: (Morphism, Morphism) → Morphism
+    semantics: Parallel composition of morphisms
+    representation: {!tensor, left: f, right: g}
+    type: N_MAP
+  
+  mon_unit:
+    signature: () → Object
+    semantics: Monoidal unit object
+    representation: !unit "I"
+    type: N_SCALAR
+  
+  mon_swap:
+    signature: (Object, Object) → Morphism
+    semantics: Symmetric braiding
+    representation: {!swap, left: A, right: B}
+    type: N_MAP
+  
+  mon_copy:
+    signature: Object → Morphism
+    semantics: Comonoid copy operation
+    representation: {!copy, obj: A}
+    type: N_MAP
+  
+  mon_merge:
+    signature: Object → Morphism
+    semantics: Monoid merge operation
+    representation: {!merge, obj: A}
+    type: N_MAP
+
+string-diagrams:
+  sequential-composition:
+    diagram: |
+      A    B    C
+      │    │    │
+      f    g    │
+      │    │    │
+      └────┴────┘
+         f ∘ g
+    
+    notation: f: A → B, g: B → C ⊢ f ∘ g: A → C
+  
+  parallel-composition:
+    diagram: |
+      A    B
+      │    │
+      f    g
+      │    │
+      ├────┤
+      │    │
+    
+    notation: f: A → B, g: C → D ⊢ f ⊗ g: A ⊗ C → B ⊗ D
+  
+  braiding:
+    diagram: |
+      A    B
+      │╲  ╱│
+      │ ╳ │
+      │╱  ╲│
+      B    A
+    
+    notation: σ_{A,B}: A ⊗ B → B ⊗ A
+  
+  copy:
+    diagram: |
+        A
+        │
+        ├─┐
+        │ │
+        A A
+    
+    notation: Δ_A: A → A ⊗ A
+  
+  merge:
+    diagram: |
+        A A
+        │ │
+        └─┤
+          │
+          A
+    
+    notation: ∇_A: A ⊗ A → A
+
+semantic-equivalences:
+  programs-as-diagrams:
+    - Python function = Morphism
+    - C function = Morphism
+    - Function composition = Morphism composition
+    - Parallel execution = Tensor product
+  
+  yaml-as-morphisms:
+    - YAML document = Morphism representation
+    - Sequence = Tensor of objects
+    - Mapping = Morphism with domain/codomain
+    - Tag = Morphism type annotation
+    - Anchor = Object naming
+    - Alias = Object reference
+
+laws:
+  category-laws:
+    associativity:
+      statement: (h ∘ g) ∘ f = h ∘ (g ∘ f)
+      verified: true
+    
+    left-identity:
+      statement: id_B ∘ f = f
+      verified: true
+    
+    right-identity:
+      statement: f ∘ id_A = f
+      verified: true
+  
+  monoidal-laws:
+    tensor-associativity:
+      statement: (A ⊗ B) ⊗ C ≅ A ⊗ (B ⊗ C)
+      verified: implicit
+    
+    tensor-unit:
+      statement: I ⊗ A ≅ A ≅ A ⊗ I
+      verified: true
+    
+    braiding-symmetry:
+      statement: σ_{B,A} ∘ σ_{A,B} = id_{A⊗B}
+      verified: true
+  
+  comonoid-laws:
+    coassociativity:
+      statement: (Δ ⊗ id) ∘ Δ = (id ⊗ Δ) ∘ Δ
+      verified: implicit
+    
+    counit:
+      statement: (ε ⊗ id) ∘ Δ = id = (id ⊗ ε) ∘ Δ
+      verified: implicit
+
+notation-guide:
+  symbols:
+    "→": morphism arrow
+    "∘": composition
+    "⊗": tensor product
+    "≅": isomorphism
+    "⊢": entailment
+    "∇": merge
+    "Δ": copy
+    "ε": delete
+    "η": create
+    "σ": swap/braiding
+    "I": unit object
+  
+  conventions:
+    - Objects: Capital letters (A, B, C)
+    - Morphisms: Lowercase letters (f, g, h)
+    - Composition: Right to left (g ∘ f means "f then g")
+    - Tensor: Left to right (A ⊗ B)
+    - Tags: Prefixed with ! (!id, !tensor, !swap)
+
+implementation-mapping:
+  c-to-category:
+    struct Node: Object
+    Node *: Morphism representation
+    cat_id(): Identity morphism constructor
+    cat_compose(): Composition operator
+    mon_tensor_obj(): Tensor product (objects)
+    mon_tensor_mor(): Tensor product (morphisms)
+  
+  yaml-to-category:
+    scalar: Object (atomic)
+    sequence: Object (tensor)
+    mapping: Morphism (with structure)
+    tag: Type annotation
+    anchor: Object naming
+    alias: Object reference
+
+philosophy:
+  widip: What I Do Is Programming
+  principle: Programs are diagrams in a monoidal category
+  implementation: YAML documents represent categorical structures
+  verification: Parser parses its own definition (metacircular)
+  goal: Eliminate distinction between system and user code

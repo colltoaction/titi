@@ -1,0 +1,317 @@
+%YAML 1.2.2
+--- !titi
+name: YAML Grammar Fixes
+version: 1.0.0
+type: grammar-improvements
+description: Most relevant fixes for the YAML parser grammar
+
+critical-fixes:
+  sequence-handling:
+    commit: fb7ed6fabf5e21591506677089ef829c6e652caa
+    date: 2026-01-05
+    issue: Sequences not parsing correctly (echo -e '- one\n- two' failed)
+    solution:
+      - Fixed lexer cur_col tracking with yyless
+      - Simplified grammar to reduce conflicts
+      - Improved sequence entry handling
+    
+    conflicts-reduced:
+      before:
+        shift-reduce: 144
+        reduce-reduce: 13
+      after:
+        shift-reduce: 111
+        reduce-reduce: 44
+    
+    grammar-changes:
+      seq_list:
+        before: |
+          seq_list : seq_entry
+                   | seq_list seq_entry
+        after: |
+          seq_list : seq_entry
+                   | seq_list seq_entry
+                   | seq_list NEWLINE %prec MAP_LIST_END
+      
+      seq_entry:
+        before: |
+          seq_entry : SEQ_ENTRY node
+                    | SEQ_ENTRY
+        after: |
+          seq_entry : SEQ_ENTRY opt_newlines node
+                    | SEQ_ENTRY opt_newlines map_list
+                    | SEQ_ENTRY opt_newlines
+    
+    impact: Sequences now parse correctly, seal.yaml executes successfully
+
+  optional-newlines:
+    issue: Newlines causing syntax errors in various contexts
+    solution: Add opt_newlines production
+    
+    grammar-addition: |
+      opt_newlines : /* empty */
+                   | opt_newlines NEWLINE
+    
+    usage:
+      - After SEQ_ENTRY
+      - After COLON in pairs
+      - After properties
+      - After DOC_START
+      - Before DEDENT
+    
+    impact: More flexible whitespace handling
+
+  precedence-rules:
+    issue: Shift/reduce conflicts in node contexts
+    solution: Add precedence declarations
+    
+    declarations: |
+      %nonassoc LOW_PREC
+      %left DEDENT
+      %left INDENT
+      %nonassoc MAP_LIST_END
+      %right COLON
+    
+    usage:
+      - node_content : atom %prec LOW_PREC
+      - pair_value : /* empty */ %prec LOW_PREC
+      - flow_seq_item : node %prec LOW_PREC
+      - map_list : ... NEWLINE %prec MAP_LIST_END
+    
+    impact: Reduced conflicts from 157 to 155
+
+  properties-handling:
+    issue: Anchors and tags not properly attached to nodes
+    solution: Separate properties production with merge
+    
+    grammar: |
+      node : properties opt_newlines node_content { $$ = napply($3, $1); }
+           | node_content
+           | properties opt_newlines { $$ = napply(NULL, $1); }
+      
+      properties : property
+                 | properties property { $$ = y_prop_merge($1, $2); }
+      
+      property : ANCHOR { $$ = y_prop_create_anchor($1); }
+               | TAG { $$ = y_prop_create_tag($1); }
+    
+    functions-added:
+      - y_prop_create_anchor(char *anchor)
+      - y_prop_create_tag(char *tag)
+      - y_prop_merge(Node *p1, Node *p2)
+    
+    impact: Anchors and tags correctly preserved
+
+  flow-collections:
+    issue: Flow sequences and maps not handling all cases
+    solution: Improve flow_entry and flow_seq_item rules
+    
+    grammar: |
+      flow_seq_items : flow_seq_item
+                     | flow_seq_items COMMA flow_seq_item
+                     | flow_seq_items COMMA  # trailing comma
+      
+      flow_map_entries : flow_entry
+                       | flow_map_entries COMMA flow_entry
+                       | flow_map_entries COMMA  # trailing comma
+      
+      flow_entry : pair
+                 | atom { $$ = nmap(nappend(nappend(NULL, $1), nnull()), 0); }
+    
+    impact: Flow collections handle trailing commas and implicit nulls
+
+recommended-improvements:
+  reduce-conflicts:
+    priority: high
+    current: 155 total conflicts
+    target: <50 conflicts
+    
+    strategies:
+      - Use more specific precedence rules
+      - Separate block and flow contexts
+      - Simplify node_content alternatives
+      - Add explicit error productions
+  
+  block-scalars:
+    priority: high
+    issue: Literal (|) and folded (>) scalars not fully working
+    
+    current-grammar: |
+      LITERAL opt_newlines INDENT lines_literal DEDENT
+      FOLDED opt_newlines INDENT lines_folded DEDENT
+    
+    improvements:
+      - Handle indentation indicators (|2, >-)
+      - Support chomping indicators (|+, |-)
+      - Fix empty line handling
+      - Preserve trailing newlines correctly
+  
+  indentation-tracking:
+    priority: medium
+    issue: Complex nested structures fail
+    
+    lexer-improvements:
+      - Better INDENT/DEDENT emission
+      - Track indentation stack correctly
+      - Handle mixed spaces/tabs
+      - Emit DEDENT at EOF
+    
+    grammar-improvements:
+      - Explicit INDENT/DEDENT in all block contexts
+      - Clear separation of indented vs non-indented
+  
+  error-recovery:
+    priority: medium
+    issue: Parser halts on first error
+    
+    additions:
+      - Error productions for common mistakes
+      - Better error messages
+      - Recovery points (NEWLINE, DEDENT)
+      - Partial parse results
+
+current-grammar-structure:
+  stream:
+    productions: 5
+    handles: [empty, document, DOC_END, NEWLINE, DEDENT]
+  
+  document:
+    productions: 10
+    handles: [node, map_list, seq_list, DOC_START, directives]
+  
+  node:
+    productions: 3
+    handles: [properties + content, content only, properties only]
+  
+  node_content:
+    productions: 7
+    handles: [atom, INDENT blocks, LITERAL, FOLDED]
+  
+  map_list:
+    productions: 3
+    handles: [pair, concatenation, trailing NEWLINE]
+  
+  pair:
+    productions: 4
+    handles: [key:value, ?key value, :value, key:]
+  
+  seq_list:
+    productions: 3
+    handles: [seq_entry, concatenation, trailing NEWLINE]
+  
+  seq_entry:
+    productions: 3
+    handles: [- node, - map_list, - empty]
+  
+  flow_node:
+    productions: 5
+    handles: [scalars, ALIAS, {}, []]
+  
+  properties:
+    productions: 2
+    handles: [single property, multiple properties]
+
+test-cases-passing:
+  basic:
+    - "key: value"
+    - "- item"
+    - "[1, 2, 3]"
+    - "{a: 1, b: 2}"
+  
+  anchors-tags:
+    - "&anchor value"
+    - "*alias"
+    - "!tag value"
+    - "&a !t value"
+  
+  nested:
+    - "key:\n  nested: value"
+    - "- item1\n- item2"
+    - "outer:\n  - inner"
+  
+  flow:
+    - "[1, 2, 3]"
+    - "{a: 1, b: 2}"
+    - "[{a: 1}, {b: 2}]"
+  
+  documents:
+    - "---\nkey: value"
+    - "%YAML 1.2\n---\nkey: value"
+
+test-cases-failing:
+  complex-nested:
+    - "a:\n  b:\n    c: d"
+    - "- - - nested"
+  
+  block-scalars:
+    - "key: |\n  literal\n  block"
+    - "key: >\n  folded\n  block"
+  
+  edge-cases:
+    - "key: # comment\n  value"
+    - "- item # comment"
+    - "key: [1, # comment\n  2]"
+
+migration-path:
+  phase-1:
+    goal: Fix critical parsing errors
+    tasks:
+      - Apply sequence handling fix
+      - Add opt_newlines everywhere
+      - Fix properties attachment
+    
+    expected-improvement: 35% → 50% compliance
+  
+  phase-2:
+    goal: Reduce grammar conflicts
+    tasks:
+      - Refine precedence rules
+      - Separate block/flow contexts
+      - Add error productions
+    
+    expected-improvement: 50% → 65% compliance
+  
+  phase-3:
+    goal: Full YAML 1.2.2 support
+    tasks:
+      - Implement block scalars
+      - Fix indentation edge cases
+      - Handle all chomping/indicators
+    
+    expected-improvement: 65% → 90%+ compliance
+
+implementation-notes:
+  lexer-coordination:
+    - Lexer must emit INDENT/DEDENT correctly
+    - cur_col tracking is critical
+    - Use yyless() for lookahead
+    - Queue tokens when needed
+  
+  semantic-actions:
+    - Use helper functions (y_prop_*, y_directive_*, etc.)
+    - Maintain consistent Node structure
+    - Free memory properly
+    - Preserve source information
+  
+  testing-strategy:
+    - Unit tests for each grammar rule
+    - Integration tests with yaml-test-suite
+    - Regression tests for fixed bugs
+    - Performance benchmarks
+
+references:
+  commits:
+    - fb7ed6f: Fix C parser sequence handling
+    - 0b5e92c: Add flex and bison dependency checks
+    - e1a58c0: Add DIRECTIVE support
+  
+  files:
+    - src/yaml/yaml.y: Grammar definition
+    - src/yaml/yaml.l: Lexer definition
+    - src/yaml/y_util.c: Helper functions
+    - src/yaml/y_util.h: Helper declarations
+  
+  documentation:
+    - YAML 1.2.2 specification
+    - Bison manual (precedence, conflicts)
+    - yaml-test-suite test cases
