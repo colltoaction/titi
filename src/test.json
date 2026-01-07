@@ -1,0 +1,5 @@
+{
+  "project": "Titi",
+  "version": 1.5,
+  "features": ["YAML", "JSON", "LISP", "Makefile"]
+}

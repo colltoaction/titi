@@ -1,11 +1,11 @@
 # Binaries
-titi
+/titi
 gen/
-json
-lisp
-jtiti
-boot
-boot_extract
+/json
+/lisp
+/jtiti
+/boot
+/boot_extract
 bin/yaml/parse
 
 # Intermediate C files
