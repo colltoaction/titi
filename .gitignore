@@ -7,6 +7,8 @@ gen/
 /boot
 /boot_extract
 bin/yaml/parse
+bin/make
+bin/cc
 
 # Intermediate C files
 lexer_y.c
@@ -19,8 +21,8 @@ lexer_l.c
 parser_l.c
 parser_l.h
 lex.yy.c
-y.tab.c
-y.tab.h
+*.tab.c
+*.tab.h
 
 # Generated source from YAML (should be cleanable)
 node.c

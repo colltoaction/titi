@@ -5,11 +5,11 @@ YACC = bison
 BOOT_EXTRACT = ./boot_extract
 GEN = gen
 CFLAGS = -Wall -Wextra -Werror -pedantic -std=c11 -D_POSIX_C_SOURCE=200809L \
-         -I. -I./src -I./src/core -I./src/yaml -I./src/json -I./src/lisp -I./src/make -I./$(GEN)
+         -I. -I./src -I./src/core -I./src/yaml -I./src/json -I./src/lisp -I./src/make -I./src/y -I./$(GEN)
 
 
 # Primary targets
-all: $(TITI)
+all: $(TITI) bin/make bin/cc
 
 # Bootstrapping the extractor
 $(BOOT_EXTRACT): src/boot_extract.c
@@ -66,23 +66,66 @@ $(GEN)/parser_l.c $(GEN)/parser_l.h: $(GEN)/lisp.y $(GEN)/node.h | $(GEN)
 	$(YACC) -d $< -o $(GEN)/parser_l.c --defines=$(GEN)/parser_l.h
 
 # MAKE Parser
-$(GEN)/lexer_m.c: src/make/make.l $(GEN)/parser_m.h $(GEN)/node.h | $(GEN)
+$(GEN)/make.l: lib/make.yaml $(BOOT_EXTRACT) src/make/make.l | $(GEN)
+	$(BOOT_EXTRACT) lib/make.yaml lexer > $@
+
+$(GEN)/make.y: lib/make.yaml $(BOOT_EXTRACT) src/make/make.y | $(GEN)
+	$(BOOT_EXTRACT) lib/make.yaml grammar > $@
+
+$(GEN)/lexer_m.c: $(GEN)/make.l $(GEN)/parser_m.h $(GEN)/node.h | $(GEN)
 	$(LEX) -o $@ $<
 
-$(GEN)/parser_m.c $(GEN)/parser_m.h: src/make/make.y $(GEN)/node.h | $(GEN)
+$(GEN)/parser_m.c $(GEN)/parser_m.h: $(GEN)/make.y $(GEN)/node.h | $(GEN)
 	$(YACC) -d $< -o $(GEN)/parser_m.c --defines=$(GEN)/parser_m.h
 
+# C Parser
+$(GEN)/c.l: lib/c.yaml $(BOOT_EXTRACT) src/c/c.l | $(GEN)
+	$(BOOT_EXTRACT) lib/c.yaml lexer > $@
+
+$(GEN)/c.y: lib/c.yaml $(BOOT_EXTRACT) src/c/c.y | $(GEN)
+	$(BOOT_EXTRACT) lib/c.yaml grammar > $@
+
+$(GEN)/lexer_c.c: $(GEN)/c.l $(GEN)/parser_c.h $(GEN)/node.h | $(GEN)
+	$(LEX) -o $@ $<
+
+$(GEN)/parser_c.c $(GEN)/parser_c.h: $(GEN)/c.y $(GEN)/node.h | $(GEN)
+	$(YACC) -d $< -o $(GEN)/parser_c.c --defines=$(GEN)/parser_c.h
+
+# Y Parser (.y files)
+$(GEN)/y.l: lib/y.yaml $(BOOT_EXTRACT) src/y/y.l | $(GEN)
+	$(BOOT_EXTRACT) lib/y.yaml lexer > $@
+
+$(GEN)/y.y: lib/y.yaml $(BOOT_EXTRACT) src/y/y.y | $(GEN)
+	$(BOOT_EXTRACT) lib/y.yaml grammar > $@
+
+$(GEN)/lexer_yy.c: $(GEN)/y.l $(GEN)/parser_yy.h $(GEN)/node.h | $(GEN)
+	$(LEX) -P yy -o $@ $<
+
+$(GEN)/parser_yy.c $(GEN)/parser_yy.h: $(GEN)/y.y $(GEN)/node.h | $(GEN)
+	$(YACC) -p yy -d $< -o $(GEN)/parser_yy.c --defines=$(GEN)/parser_yy.h
+
 # Main Binary
-SRCS = src/util.c src/core/node.c src/core/main.c \
-       src/yaml/y_util.c src/make/m_util.c \
+SRCS = src/util.c src/core/main.c $(GEN)/node.c \
+       src/yaml/yaml_util.c src/make/m_util.c src/y/y_util.c \
        $(GEN)/lexer_y.c $(GEN)/parser_y.c \
        $(GEN)/lexer_j.c $(GEN)/parser_j.c \
        $(GEN)/lexer_l.c $(GEN)/parser_l.c \
-       $(GEN)/lexer_m.c $(GEN)/parser_m.c
+       $(GEN)/lexer_m.c $(GEN)/parser_m.c \
+       $(GEN)/lexer_yy.c $(GEN)/parser_yy.c
 
 
 $(TITI): $(SRCS) $(GEN)/node.h $(GEN)/node.c
 	$(CC) $(CFLAGS) -DPROJECT_NAME=\"$(TITI)\" $(SRCS) -lfl -o $(TITI)
+
+# Bootstrap
+bootstrap: bin/make bin/cc
+
+# POSIX Utilities
+bin/make: src/make/make_main.c src/util.c $(GEN)/node.c src/make/m_util.c $(GEN)/lexer_m.c $(GEN)/parser_m.c
+	$(CC) $(CFLAGS) $^ -lfl -o $@
+
+bin/cc: src/c/c_main.c src/util.c $(GEN)/node.c $(GEN)/lexer_c.c $(GEN)/parser_c.c
+	$(CC) $(CFLAGS) $^ -lfl -o $@
 
 # Circular Test
 test-circular: $(TITI)

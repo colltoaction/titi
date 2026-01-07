@@ -1,6 +1,7 @@
 %{
 #define _POSIX_C_SOURCE 200809L
 #include "m_util.h"
+#include "parser_m.h"
 %}
 
 %option noyywrap yylineno prefix="m_" noinput nounput
