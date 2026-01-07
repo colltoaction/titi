@@ -643,13 +643,13 @@ static void act_cc_build(void) {
 static void act_make_build(void) { 
     printf("# Action: make_build (Building Make)\n"); 
     // Compile make using host CC.
-    char *cmd = "cc -I../../src -I../../src/core -I../../src/make -o ../stage1/bin/make "
+    char *cmd = "cc -I../../src -I../../src/core -I../../src/make -I../../gen -o ../stage1/bin/make "
                 "../../src/make/make_main.c "
                 "../../src/make/m_util.c "
-                "../../src/m_parser.c "
-                "../../src/m_lexer.c "
+                "../../gen/parser_m.c "
+                "../../gen/lexer_m.c "
                 "../../src/core/node.c "
-                "../../src/util.c "; // Assuming these are needed.
+                "../../src/util.c "; 
     
     printf("Executing: %s\n", cmd);
     system(cmd);

@@ -10,9 +10,10 @@
 
 extern int m_parse();
 extern void *m__scan_string(const char *);
+extern int m_lineno;
 extern int m_lex_destroy();
 
-void m_error(const char *s) { fprintf(stderr, "MAKE Error: %s\n", s); }
+void m_error(const char *s) { fprintf(stderr, "MAKE Error at line %d: %s\n", m_lineno, s); }
 
 int main(int argc, char **argv) {
     char *filename = "Makefile";

@@ -11,7 +11,7 @@ int m_token_cmd(const char* text);
 int m_token_word(const char* text);
 int m_token_newline();
 
-Node* m_rule_create(char* target, NodeList deps);
+Node* m_rule_create(char* target, NodeList deps, NodeList lines);
 NodeList m_var_append(NodeList list, char* word);
 Node* m_var_create(char* name, NodeList words);
 Node* m_include_create(NodeList words);

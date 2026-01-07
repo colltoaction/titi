@@ -1,6 +1,6 @@
 #include <ctype.h>
 #include "m_util.h"
-#include "m_parser.h"
+#include "parser_m.h"
 #include "node_ops.h"
 #include "node_print.h"
 
@@ -30,8 +30,7 @@ int m_token_word(const char* text) {
 
 int m_token_newline() { return M_NEWLINE; }
 
-Node* m_rule_create(char* target, NodeList deps) {
-    NodeList lines = NULL;
+Node* m_rule_create(char* target, NodeList deps, NodeList lines) {
     Node *n = nnew(N_MAP);
     n->children = nappend(n->children, nscalar(target, ':'));
     
