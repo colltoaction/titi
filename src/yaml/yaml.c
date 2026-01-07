@@ -25,6 +25,11 @@ int bootstrap_main(int argc, char **argv) {
 
 // POSIX kernel logic
 int posix_main(int argc, char **argv) {
+    // Enable debug mode if TITI_DEBUG is set
+    if (getenv("TITI_DEBUG")) {
+        yydebug = 1;
+    }
+    
     int opt;
     while ((opt = getopt(argc, argv, "")) != -1) {
         switch (opt) {

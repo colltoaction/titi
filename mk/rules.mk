@@ -95,6 +95,7 @@ $(GEN)/parser_yy.c $(GEN)/parser_yy.h: $(GEN)/y.y $(GEN)/node.h | $(GEN)
 
 # Main Binary
 $(TITI): $(SRCS) $(GEN)/node.h $(GEN)/node.c
+	@mkdir -p $(dir $(TITI))
 	$(CC) $(CFLAGS) -DPROJECT_NAME=\"$(TITI)\" $(SRCS) -lfl -o $(TITI)
 
 # Bootstrap (Stage 1/2 shared)

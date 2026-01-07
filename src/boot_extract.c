@@ -85,8 +85,12 @@ void process_shared_action(char *line, char *p, int is_grammar, int first) {
                      if (last_semi) {
                          // Print up to last_semi + 1
                          printf("%.*s ", (int)(last_semi - act + 1), act);
-                         // Assign rest
-                         printf("ret = (%s); ", last_semi + 1);
+                         // Assign rest ONLY if not empty
+                         char *rest = last_semi + 1;
+                         while (*rest && isspace(*rest)) rest++;
+                         if (*rest) {
+                             printf("ret = (%s); ", rest);
+                         }
                      } else {
                          printf("ret = (%s); ", act);
                      }
