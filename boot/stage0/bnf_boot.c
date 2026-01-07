@@ -328,13 +328,17 @@ void call_action(const char *name) {
     if (strcmp(n, "call_run") == 0) {
         // Dynamic action resolver
         for (int i=0; i<action_count; i++) {
+             // Exact match find
             if (strcmp(registry[i].name, last_id) == 0) {
-                // printf("# Resolving run:%s -> %s\n", last_id, registry[i].name);
-                registry[i].handler();
+                printf("# Action: run [resolved %s]\n", last_id);
+                if (registry[i].handler) registry[i].handler();
                 return;
             }
         }
-        printf("# Action: run:%s (from string %s)\n", last_id, last_string);
+        printf("# Action: run:%s (NOT RESOLVED)\n", last_id);
+        printf("# Debug: last_id hex: ");
+        for (int i=0; last_id[i]; i++) printf("%02x ", (unsigned char)last_id[i]);
+        printf("\n# Debug: last_string = %s\n", last_string);
         return;
     }
     for (int i=0; i<action_count; i++) {
@@ -374,8 +378,10 @@ typedef struct Continuation {
     struct Continuation *prev;
 } Continuation;
 
-bool fa_match_exec(Fragment frag, Continuation *cont, char **input) {
-    while (isspace(**input)) (*input)++;
+bool fa_match_exec(Fragment frag, Continuation *cont, char **input, bool skip_spaces);
+
+bool fa_match_exec(Fragment frag, Continuation *cont, char **input, bool skip_spaces) {
+    if (skip_spaces) while (isspace(**input)) (*input)++;
     char *orig_p = *input;
     State *s = frag.start;
     
@@ -383,7 +389,7 @@ bool fa_match_exec(Fragment frag, Continuation *cont, char **input) {
     // If we reached the end of this fragment, continue with the stack
     if (s == frag.end) {
         if (!cont) return true;
-        return fa_match_exec(cont->frag, cont->prev, input);
+        return fa_match_exec(cont->frag, cont->prev, input, skip_spaces);
     }
 
     Transition *t = s->outs;
@@ -393,13 +399,13 @@ bool fa_match_exec(Fragment frag, Continuation *cont, char **input) {
         if (t->type == TRANS_CHAR) {
             if (*p == t->val) {
                 char *rule_p = p + 1;
-                if (fa_match_exec((Fragment){t->target, frag.end}, cont, &rule_p)) {
+                if (fa_match_exec((Fragment){t->target, frag.end}, cont, &rule_p, skip_spaces)) {
                     *input = rule_p;
                     return true;
                 }
             }
         } else if (t->type == TRANS_ACTION) {
-            if (fa_match_exec((Fragment){t->target, frag.end}, cont, &p)) {
+            if (fa_match_exec((Fragment){t->target, frag.end}, cont, &p, skip_spaces)) {
                 call_action(t->rule_name);
                 *input = p;
                 return true;
@@ -408,26 +414,40 @@ bool fa_match_exec(Fragment frag, Continuation *cont, char **input) {
             for (int i=0; i<rule_count; i++) {
                 if (strcmp(rules[i].name, t->rule_name) == 0) {
                     char *rule_p = p;
-                    Continuation next_cont = {(Fragment){t->target, frag.end}, cont};
-                    if (fa_match_exec(rules[i].nfa, &next_cont, &rule_p)) {
-                        // Capture IDENTIFIER/STRING
-                        if (strcmp(rules[i].name, "IDENTIFIER") == 0) {
-                            int len = rule_p - p;
-                            if (len > 0 && len < ISA_ID_LEN) {
-                                strncpy(last_id, p, len);
-                                last_id[len] = 0;
-                                // printf("Captured IDENTIFIER: %s\n", last_id);
+                    // Structural rules (lowercase) skip spaces, Tokens (uppercase) don't
+                    bool is_token = isupper(rules[i].name[0]);
+                    
+                    if (is_token) {
+                        // Skip leading space ONLY ONCE for the token's start, then match strictly
+                        while (isspace(*rule_p)) rule_p++;
+                        char *start_p = rule_p;
+                        if (fa_match_exec(rules[i].nfa, NULL, &rule_p, false)) {
+                            // Capture
+                            int len = rule_p - start_p;
+                            // Exclude trailing non-printable/whitespace from tokens
+                            while (len > 0 && (start_p[len-1] == '\r' || start_p[len-1] == '\n')) {
+                                len--;
                             }
-                        } else if (strcmp(rules[i].name, "STRING") == 0) {
-                            int len = rule_p - p;
-                            if (len > 0 && len < ISA_STR_LEN) {
-                                strncpy(last_string, p, len);
-                                last_string[len] = 0;
-                                // printf("Captured STRING: %s\n", last_string);
+                            if (len > 0) {
+                                if (strcmp(rules[i].name, "IDENTIFIER") == 0 && len < ISA_ID_LEN) {
+                                    memcpy(last_id, start_p, len); last_id[len] = 0;
+                                } else if (strcmp(rules[i].name, "STRING") == 0 && len < ISA_STR_LEN) {
+                                    memcpy(last_string, start_p, len); last_string[len] = 0;
+                                }
+                            }
+                            // Continue structural match
+                            if (fa_match_exec((Fragment){t->target, frag.end}, cont, &rule_p, true)) {
+                                *input = rule_p;
+                                return true;
                             }
                         }
-                        *input = rule_p;
-                        return true;
+                    } else {
+                        // Structural rule recursion
+                        Continuation next_cont = {(Fragment){t->target, frag.end}, cont};
+                        if (fa_match_exec(rules[i].nfa, &next_cont, &rule_p, true)) {
+                            *input = rule_p;
+                            return true;
+                        }
                     }
                 }
             }
@@ -435,13 +455,13 @@ bool fa_match_exec(Fragment frag, Continuation *cont, char **input) {
             // Negative character class check
             if (*p && t->rule_name && strchr(t->rule_name, *p) == NULL) {
                 char *rule_p = p + 1;
-                if (fa_match_exec((Fragment){t->target, frag.end}, cont, &rule_p)) {
+                if (fa_match_exec((Fragment){t->target, frag.end}, cont, &rule_p, skip_spaces)) {
                     *input = rule_p;
                     return true;
                 }
             }
         } else if (t->type == TRANS_EPSILON) {
-            if (fa_match_exec((Fragment){t->target, frag.end}, cont, &p)) {
+            if (fa_match_exec((Fragment){t->target, frag.end}, cont, &p, skip_spaces)) {
                 *input = p;
                 return true;
             }
@@ -652,9 +672,17 @@ static void act_system_rebuild(void) {
     system("../stage1/bin/make -C ../.. stage2");
 }
 
+static void act_supercompile(void) {
+    printf("# Action: supercompile (Specializing morphism based on context)\n");
+    // In a real implementation, this would trigger symbolic transformation
+}
+
 int main(int argc, char **argv) {
     if (argc < 2) return 1;
     fa_init(&ctx);
+    
+    printf("# Registry dump at start (%d actions):\n", action_count);
+    for (int i=0; i<action_count; i++) printf("#  [%d] %s\n", i, registry[i].name);
 
     // Register actions for bootstrap sequence (match YAML run keys)
     register_action("init", act_fa_init);
@@ -671,6 +699,7 @@ int main(int argc, char **argv) {
     register_action("titi_build", act_titi_build);
     register_action("sh_build", act_titi_build); // Alias for now
     register_action("rebuild", act_system_rebuild);
+    register_action("supercompile", act_supercompile);
     register_action("call_run", NULL); // Placeholder
 
     // Aliases
@@ -758,7 +787,7 @@ int main(int argc, char **argv) {
              printf("\n# Executing Rule '%s':\n", name);
              if (input_content) {
                  char *p = input_content;
-                 fa_match_exec(rules[i].nfa, NULL, &p);
+                 fa_match_exec(rules[i].nfa, NULL, &p, true);
              } else {
                  fa_execute(rules[i].nfa);
              }

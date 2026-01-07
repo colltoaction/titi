@@ -16,7 +16,10 @@ header ::= "name" ":" STRING
 payload ::= "boot" ":" morphism
 
 ; Categories & Monoids (The Unified Morphism)
-morphism ::= tensor_morphism | path_morphism | symmetry_morphism | atom_morphism
+morphism ::= atom_morphism | supercompilation | tensor_morphism | path_morphism | symmetry_morphism 
+
+; 1. Supercompilation (Partial Evaluation / Specialization)
+supercompilation ::= "supercompile" morphism { supercompile }
 
 ; 1. Key-value pairs are categorical tensors
 tensor_morphism ::= IDENTIFIER ":" morphism (newline morphism)*
@@ -53,3 +56,17 @@ unit_obj      ::= "tag" ":" "\"unit\"" "I"
 
 IDENTIFIER ::= [a-zA-Z0-9_-]+
 STRING ::= '"' [^"]+ '"' | "'" [^']+ "'"
+
+; --- Category Theory Grammar ---
+; Formal definition of Categories, Monoids, and Tensors (Oberon-inspired)
+
+categorical_system ::= category | monoid | diagram
+
+category ::= "category" IDENTIFIER "{" morphism_decl* "}"
+morphism_decl ::= IDENTIFIER ":" object "->" object
+
+monoid ::= "monoid" IDENTIFIER "{" "unit" ":" object "multiplication" ":" morphism_decl "}"
+
+diagram ::= "diagram" IDENTIFIER "{" (morphism | object)* "}"
+composition ::= morphism "o" morphism
+tensor_product ::= morphism "\otimes" morphism
