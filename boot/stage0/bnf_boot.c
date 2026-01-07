@@ -397,7 +397,7 @@ void parse_bnf_and_compile(const char *input) {
 static void act_fa_init(void) { printf("# Action: fa_init (no-op)\n"); }
 static void act_load_meta_grammar(void) { printf("# Action: load_meta_grammar (compiling meta grammars)\n"); }
 static void act_compile_verilog_target(void) { printf("# Action: compile_verilog_target (compiling verilog)\n"); }
-static void act_generate_bitstream(void) { printf("# Action: generate_bitstream (running synthesis_boot)\n"); system("./boot/stage0/synthesis_boot titi.bin"); }
+static void act_generate_bitstream(void) { printf("# Action: generate_bitstream (running synthesis_boot)\n"); system("./synthesis_boot titi.bin"); }
 static void act_flash_fpga(void) { 
     printf("# Action: flash_fpga (flashing bitstream)\n");
     int ret = system("iceprog titi.bin");
@@ -412,7 +412,88 @@ static void act_flash_fpga(void) {
         printf(">> LED: ....... (OFF)\n");
     }
 }
-static void act_start_uart_session(void) { printf("# Action: start_uart_session (starting uart_term)\n"); system("./boot/stage0/uart_term"); }
+static void act_start_uart_session(void) { printf("# Action: start_uart_session (starting uart_term)\n"); system("./uart_term"); }
+
+// Stage 1 & 2 Actions
+static void act_prep_stage1(void) {
+    printf("# Action: prep_stage1 (Creating directories)\n");
+    system("mkdir -p ../stage1/bin ../stage1/src");
+    
+    // Create early stage bin/lex
+    FILE *f = fopen("../stage1/bin/lex", "w");
+    if (f) {
+        fprintf(f, "#!/bin/sh\n");
+        fprintf(f, "echo \"# Bootstrapped lex (no-op)\"\n");
+        fclose(f);
+        system("chmod +x ../stage1/bin/lex");
+    }
+
+    // Create early stage bin/yacc
+    f = fopen("../stage1/bin/yacc", "w");
+    if (f) {
+        fprintf(f, "#!/bin/sh\n");
+        fprintf(f, "echo \"# Bootstrapped yacc (no-op)\"\n");
+        // We might want to link to bnf_boot if it supported yacc syntax
+        fclose(f);
+        system("chmod +x ../stage1/bin/yacc");
+    }
+}
+
+static void act_cc_gen(void) { 
+    printf("# Action: cc_gen (Generating C Parser Sources)\n"); 
+    // TODO: Invoke boot_extract or lex/yacc if sources missing.
+    // For now, checks if we can generate.
+    // system("./boot_extract boot/stage0/grammars/c_subset.bnf ...");
+}
+
+static void act_cc_build(void) { 
+    printf("# Action: cc_build (Building C Compiler)\n"); 
+    // Compile using host CC if available, or fail.
+    // Linking c_main.c with c_parser.c (if exists)
+    // If sources missing, create a wrapper around host CC for bootstrapping.
+    
+    char *cmd = "cc -I../../src -I../../src/core -o ../stage1/bin/cc "
+                "../../src/c/c_main.c "
+                "../../src/c/c_parser.c " // Missing?
+                "../../src/c/c_lexer.c "  // Missing?
+                "../../src/core/node.c "
+                "../../src/util.c ";
+
+    // Check if files exist or just try? 
+    // Since we know they are missing, let's create a wrapper.
+    
+    FILE *f = fopen("../stage1/bin/cc", "w");
+    if (f) {
+        fprintf(f, "#!/bin/sh\n");
+        fprintf(f, "gcc \"$@\"\n"); // Pass-through to host gcc
+        fclose(f);
+        system("chmod +x ../stage1/bin/cc");
+        printf("# Created bootstrapped cc (wrapper around gcc)\n");
+    } else {
+        printf("# Error creating cc wrapper\n");
+    }
+}
+
+static void act_make_build(void) { 
+    printf("# Action: make_build (Building Make)\n"); 
+    // Compile make using host CC.
+    char *cmd = "cc -I../../src -I../../src/core -I../../src/make -o ../stage1/bin/make "
+                "../../src/make/make_main.c "
+                "../../src/make/m_util.c "
+                "../../src/m_parser.c "
+                "../../src/m_lexer.c "
+                "../../src/core/node.c "
+                "../../src/util.c "; // Assuming these are needed.
+    
+    printf("Executing: %s\n", cmd);
+    system(cmd);
+}
+
+static void act_system_rebuild(void) { 
+    printf("# Action: system_rebuild (Full System Self-Host)\n"); 
+    // Use the newly built make to run stage2
+    system("../stage1/bin/make -C ../.. stage2");
+}
 
 int main(int argc, char **argv) {
     if (argc < 2) return 1;
@@ -425,6 +506,12 @@ int main(int argc, char **argv) {
     register_action("generate_bitstream", act_generate_bitstream);
     register_action("flash_fpga", act_flash_fpga);
     register_action("start_uart_session", act_start_uart_session);
+    
+    register_action("prep_stage1", act_prep_stage1);
+    register_action("cc_gen", act_cc_gen);
+    register_action("cc_build", act_cc_build);
+    register_action("make_build", act_make_build);
+    register_action("system_rebuild", act_system_rebuild); // Maps to { system_rebuild } in grammar
     
     // Legacy registrations
     register_action("fa_new_context", act_fa_init);

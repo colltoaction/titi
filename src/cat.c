@@ -1,4 +1,5 @@
 #include "cat.h"
+#include "core/node_ops.h"
 
 Morphism cat_id(Object A) {
     Node *m = nnew(N_MAP);

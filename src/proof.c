@@ -1,4 +1,6 @@
 #include "mon.h"
+#include "core/node_ops.h"
+#include "core/node_print.h"
 
 int yylineno = 0;
 char *yytext = "";

@@ -734,6 +734,7 @@ char *yytext;
 #line 2 "make/make.l"
 #define _POSIX_C_SOURCE 200809L
 #include "m_util.h"
+#include "m_parser.h"
 #line 738 "m_lexer.c"
 #define YY_NO_INPUT 1
 #line 740 "m_lexer.c"

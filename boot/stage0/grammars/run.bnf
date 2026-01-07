@@ -7,15 +7,18 @@ bootstrap_sequence ::= yaml_stream
 yaml_stream ::= header payload
 
 ; Header
-header ::= "name" ":" "\"titi_boot_ice40\""
+header ::= "name" ":" "\"titi_boot\""
 
 ; Payload
 payload ::= "boot" ":" stages_map
 
-stages_map ::= stage0_entry
+stages_map ::= 
+    stage0_entry
+    stage1_entry
+    stage2_entry
 
+; Stage 0: Hardware Bootstrap (FPGA)
 stage0_entry ::= "stage0" ":" stage0_seq
-
 stage0_seq ::= 
     step_init
     step_load
@@ -24,12 +27,37 @@ stage0_seq ::=
     step_flash
     step_uart
 
-; Steps mapping YAML list items to Actions
-step_init    ::= "-" { fa_init }
-step_load    ::= "-" { load_meta_grammar }
-step_compile ::= "-" { compile_verilog_target }
-step_gen     ::= "-" { generate_bitstream }
-step_flash   ::= "-" { flash_fpga }
-step_uart    ::= "-" { start_uart_session }
+; Stage 1: Software Bootstrap (C & Make)
+stage1_entry ::= "stage1" ":" stage1_seq
+stage1_seq ::=
+    step_prep_stage1
+    step_cc_gen
+    step_cc_build
+    step_make_build
+
+; Stage 2: System Self-Hosting
+stage2_entry ::= "stage2" ":" stage2_seq
+stage2_seq ::=
+    step_rebuild
+
+; Steps mapping YAML Run Language to Actions
+; Usage: - run: command
+
+; Stage 0 Steps
+step_init    ::= "-" "run" ":" "init"     { fa_init }
+step_load    ::= "-" "run" ":" "load"     { load_meta_grammar }
+step_compile ::= "-" "run" ":" "compile"  { compile_verilog_target }
+step_gen     ::= "-" "run" ":" "generate" { generate_bitstream }
+step_flash   ::= "-" "run" ":" "flash"    { flash_fpga }
+step_uart    ::= "-" "run" ":" "uart"     { start_uart_session }
+
+; Stage 1 Steps
+step_prep_stage1 ::= "-" "run" ":" "prep"   { prep_stage1 }
+step_cc_gen     ::= "-" "run" ":" "cc_gen"     { cc_gen }
+step_cc_build   ::= "-" "run" ":" "cc_build"   { cc_build }
+step_make_build ::= "-" "run" ":" "make_build" { make_build }
+
+; Stage 2 Steps
+step_rebuild    ::= "-" "run" ":" "rebuild"    { system_rebuild }
 
 STRING ::= '"' [a-zA-Z0-9_]* '"'
