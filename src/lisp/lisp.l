@@ -7,12 +7,12 @@
 
 %%
 
-"("               { return l_token_char('('); }
-")"               { return l_token_char(')'); }
-\"([^\"\\]|\\.)*\" { return l_token_str(l_text, l_leng); }
-"NIL"             { return l_token_nil(); }
-[^() \t\n\r]+     { return l_token_atom(l_text); }
-[ \t\n\r]+        { /* ignore */ }
-.                 { return l_text[0]; }
+"("               return l_token_char('(');
+")"               return l_token_char(')');
+\"([^\"\\]|\\.)*\" return l_token_str(l_text, l_leng);
+"NIL"             return l_token_nil();
+[^() \t\n\r]+     return l_token_atom(l_text);
+[ \t\n\r]+        /* ignore */
+.                 return l_text[0];
 
 %%
