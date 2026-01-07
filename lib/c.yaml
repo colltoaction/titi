@@ -1,0 +1,2 @@
+lexer: !include src/c/c.l
+grammar: !include src/c/c.y
