@@ -16,3 +16,7 @@ void l_error(const char *s) {
 void m_error(const char *s) { 
     fprintf(stderr, "MAKE Error: %s\n", s); 
 }
+
+void b_error(const char *s) { 
+    fprintf(stderr, "BNF Error: %s\n", s); 
+}

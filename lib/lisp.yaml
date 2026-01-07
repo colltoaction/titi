@@ -1,5 +1,5 @@
 %YAML 1.2
 --- !categorical
 name: lisp
-lexer: !include src/lisp/lisp.l
-grammar: !include src/lisp/lisp.y
+lexer: !include grammars/lisp.l
+grammar: !include grammars/lisp.y

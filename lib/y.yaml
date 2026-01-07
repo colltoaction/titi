@@ -1,2 +1,2 @@
-lexer: !include src/y/y.l
-grammar: !include src/y/y.y
+lexer: !include grammars/y.l
+grammar: !include grammars/y.y

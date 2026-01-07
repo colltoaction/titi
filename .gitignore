@@ -1,14 +1,13 @@
 # Binaries
 titi
 gen/
-/json
-/lisp
 /jtiti
-/boot
 /boot_extract
 bin/yaml/parse
 bin/make
 bin/cc
+bin/titi
+bnf_boot
 
 # Intermediate C files
 lexer_y.c
@@ -23,18 +22,6 @@ parser_l.h
 lex.yy.c
 *.tab.c
 *.tab.h
-
-# Generated source from YAML (should be cleanable)
-node.c
-node.h
-core.c
-core.h
-yaml.l
-yaml.y
-json.l
-json.y
-lisp.l
-lisp.y
 
 # Python
 __pycache__/

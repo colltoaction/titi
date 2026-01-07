@@ -1,2 +1,2 @@
-lexer: !include src/make/make.l
-grammar: !include src/make/make.y
+lexer: !include grammars/make.l
+grammar: !include grammars/make.y

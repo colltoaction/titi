@@ -1,3 +1,4 @@
+#include <ctype.h>
 #include "m_util.h"
 #include "parser_m.h"
 #include "node_ops.h"

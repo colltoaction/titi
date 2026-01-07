@@ -4,7 +4,7 @@
 #include <ctype.h>
 
 char* prefixes[] = {
-    "y_", "j_", "l_", "m_", "nappend", "nscalar", "nnull", "nmap", "nseq", 
+    "y_", "j_", "l_", "m_", "b_", "nappend", "nscalar", "nnull", "nmap", "nseq", 
     "nconcat", "ndoc", "nalias", "napply", "nnew", "y_item_append", "y_list_concat",
     "m_rule_create", "jscalar", "nlscalar", "u_dup", "u_trim", "u_unquote", "strdup",
     "return", "BEGIN", "NULL", "yyless"

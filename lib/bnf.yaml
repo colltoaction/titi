@@ -1,0 +1,5 @@
+%YAML 1.2
+--- !categorical
+name: bnf
+lexer: !include grammars/bnf.l
+grammar: !include grammars/bnf.y

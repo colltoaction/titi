@@ -1,5 +1,5 @@
 %YAML 1.2
 --- !categorical
 name: json
-lexer: !include src/json/json.l
-grammar: !include src/json/json.y
+lexer: !include grammars/json.l
+grammar: !include grammars/json.y
