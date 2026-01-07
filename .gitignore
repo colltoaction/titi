@@ -41,3 +41,11 @@ prompt
 *.out2
 .boot
 stage1/
+
+# Stage 0 Artifacts
+boot/stage0/bnf_boot
+boot/stage0/synthesis_boot
+boot/stage0/gen_elf
+boot/stage0/uart_term
+hello_bin
+*.bin
