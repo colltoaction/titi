@@ -240,7 +240,9 @@ void nevents(Node *n) {
             if (n->header && strstr(n->header, "---")) printf(" ---");
             printf("\n");
             if (n->children && n->children[0]) nevents(n->children[0]);
-            printf("-DOC\n");
+            printf("-DOC");
+            if (n->footer) printf(" ...");
+            printf("\n");
             break;
         case N_SEQ:
             printf("+SEQ");

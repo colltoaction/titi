@@ -59,6 +59,7 @@ int real_y_lex();
 
 Node* y_stream_init();
 Node* y_stream_append(Node* stream, Node* doc);
+void y_stream_mark_explicit_end(Node* stream);
 Node* y_doc_create(Node* n, const char* meta);
 Node* y_doc_create_empty(const char* meta);
 Node* y_marked_doc_create(Node* n, const char* meta);

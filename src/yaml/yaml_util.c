@@ -170,6 +170,15 @@ Node* y_stream_append(Node* stream, Node* doc) {
     return stream;
 }
 
+void y_stream_mark_explicit_end(Node* stream) {
+    if (!stream || !stream->children) return;
+    int i = 0;
+    while(stream->children[i]) i++;
+    if (i > 0 && stream->children[i-1]->type == N_DOC) {
+        stream->children[i-1]->footer = strdup("...");
+    }
+}
+
 Node* y_doc_create(Node* n, const char* meta) {
     return ndoc(n, meta ? u_dup(meta) : NULL);
 }
@@ -186,9 +195,7 @@ Node* y_marked_doc_empty(const char* meta) {
     return ndoc(nnull(), meta ? u_dup(meta) : u_dup("---\n"));
 }
 
-void y_error(const char* s) {
-    fprintf(stderr, "YAML Error: %s\n", s);
-}
+
 
 Node* y_node_apply(Node* n, Node* props) {
     return napply(n, props);

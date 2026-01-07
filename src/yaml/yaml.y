@@ -36,8 +36,9 @@ opt_newlines : /* empty */ | opt_newlines NEWLINE ;
 
 stream_content : opt_newlines bare_document y_stream_append(y_stream_init(), $2)
                | opt_newlines marked_document y_stream_append(y_stream_init(), $2)
-               | stream_content marked_document y_stream_append($1, $2)
-               | stream_content DOC_END $1
+                | stream_content marked_document y_stream_append($1, $2)
+               | stream_content DOC_END opt_newlines bare_document { y_stream_mark_explicit_end($1); $$ = y_stream_append($1, $4); }
+               | stream_content DOC_END { y_stream_mark_explicit_end($1); $$ = $1; }
                | stream_content NEWLINE $1
                | stream_content DEDENT $1 ;
 
