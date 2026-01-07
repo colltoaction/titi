@@ -1,8 +1,9 @@
-#define _POSIX_C_SOURCE 200809L
+#define _DEFAULT_SOURCE
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
+#include <unistd.h>
 #include "automata.h"
 
 // Minimal BNF parser to bootstrap at early stage
@@ -21,7 +22,7 @@ AutomataContext ctx;
 char *get_token(char **p) {
     while (1) {
         while (isspace(**p)) (*p)++;
-        if (**p == ';') {
+        if (**p == ';' || **p == '#') {
             while (**p && **p != '\n') (*p)++;
         } else {
             break;
@@ -145,7 +146,7 @@ Fragment parse_term(char **p) {
         char *save = *p;
         while (1) {
             while (isspace(*save)) save++;
-            if (*save == ';') {
+            if (*save == ';' || *save == '#') {
                 while (*save && *save != '\n') save++;
             } else {
                 break;
@@ -174,7 +175,7 @@ Fragment parse_expr(char **p) {
         char *save = *p;
         while (1) {
             while (isspace(*save)) save++;
-            if (*save == ';') {
+            if (*save == ';' || *save == '#') {
                 while (*save && *save != '\n') save++;
             } else {
                 break;
@@ -338,7 +339,7 @@ void parse_bnf_and_compile(const char *input) {
     while (*p) {
         // Skip comments and space
         while (isspace(*p)) p++;
-        if (*p == ';') { while (*p && *p != '\n') p++; continue; }
+        if (*p == ';' || *p == '#') { while (*p && *p != '\n') p++; continue; }
         if (!*p) break;
 
         char *tok = get_token(&p); // Rule Name or part of prev
@@ -396,8 +397,21 @@ void parse_bnf_and_compile(const char *input) {
 static void act_fa_init(void) { printf("# Action: fa_init (no-op)\n"); }
 static void act_load_meta_grammar(void) { printf("# Action: load_meta_grammar (compiling meta grammars)\n"); }
 static void act_compile_verilog_target(void) { printf("# Action: compile_verilog_target (compiling verilog)\n"); }
-static void act_generate_bitstream(void) { printf("# Action: generate_bitstream (running synthesis_boot)\n"); system("./boot/stage0/synthesis_boot"); }
-static void act_flash_fpga(void) { printf("# Action: flash_fpga (placeholder flash)\n"); }
+static void act_generate_bitstream(void) { printf("# Action: generate_bitstream (running synthesis_boot)\n"); system("./boot/stage0/synthesis_boot titi.bin"); }
+static void act_flash_fpga(void) { 
+    printf("# Action: flash_fpga (flashing bitstream)\n");
+    int ret = system("iceprog titi.bin");
+    if (ret != 0) {
+        printf("# Warning: iceprog failed or not found (ret=%d). Simulating hardware response...\n", ret);
+        printf(">> LED: *BLINK* (ON)\n");
+        usleep(500000);
+        printf(">> LED: ....... (OFF)\n");
+        usleep(500000);
+        printf(">> LED: *BLINK* (ON)\n");
+        usleep(500000);
+        printf(">> LED: ....... (OFF)\n");
+    }
+}
 static void act_start_uart_session(void) { printf("# Action: start_uart_session (starting uart_term)\n"); system("./boot/stage0/uart_term"); }
 
 int main(int argc, char **argv) {

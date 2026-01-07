@@ -1,23 +1,35 @@
-; The Run Language Grammar
-; Based on "Programs as Diagrams" by Dusko Pavlovic
-; Defines the categorical morphisms for the Monoidal Computer
+; The Run Language Grammar - System Bootstrap
+; "Programs as Diagrams" - The grammar IS the program.
+; Defines the categorical morphisms for the Monoidal Computer using YAML syntax
 
-program ::= morphism
+bootstrap_sequence ::= yaml_stream
 
-morphism ::=
-    generator
-  | composition
-  | tensor
-  | "id"
+yaml_stream ::= header payload
 
-generator ::=
-    "constant"
-  | "partial" 
-  | "evaluate"
-  | "embed"
-  | IDENTIFIER
+; Header
+header ::= "name" ":" "\"titi_boot_ice40\""
 
-composition ::= morphism ">>" morphism
-tensor ::= morphism "@" morphism
+; Payload
+payload ::= "boot" ":" stages_map
 
-IDENTIFIER ::= [a-zA-Z_][a-zA-Z0-9_]*
+stages_map ::= stage0_entry
+
+stage0_entry ::= "stage0" ":" stage0_seq
+
+stage0_seq ::= 
+    step_init
+    step_load
+    step_compile
+    step_gen
+    step_flash
+    step_uart
+
+; Steps mapping YAML list items to Actions
+step_init    ::= "-" { fa_init }
+step_load    ::= "-" { load_meta_grammar }
+step_compile ::= "-" { compile_verilog_target }
+step_gen     ::= "-" { generate_bitstream }
+step_flash   ::= "-" { flash_fpga }
+step_uart    ::= "-" { start_uart_session }
+
+STRING ::= '"' [a-zA-Z0-9_]* '"'
