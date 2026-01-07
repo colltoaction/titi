@@ -37,8 +37,8 @@ opt_newlines : /* empty */ | opt_newlines NEWLINE ;
 stream_content : opt_newlines bare_document y_stream_append(y_stream_init(), $2)
                | opt_newlines marked_document y_stream_append(y_stream_init(), $2)
                 | stream_content marked_document y_stream_append($1, $2)
-               | stream_content DOC_END opt_newlines bare_document { y_stream_mark_explicit_end($1); $$ = y_stream_append($1, $4); }
-               | stream_content DOC_END { y_stream_mark_explicit_end($1); $$ = $1; }
+               | stream_content DOC_END opt_newlines bare_document y_stream_handle_end_append($1, $4)
+               | stream_content DOC_END y_stream_handle_end($1)
                | stream_content NEWLINE $1
                | stream_content DEDENT $1 ;
 
@@ -67,10 +67,10 @@ node_content : atom %prec LOW_PREC
      | INDENT node opt_newlines DEDENT $2
      | INDENT map_list opt_newlines DEDENT y_map_create($2, 0)
      | INDENT seq_list opt_newlines DEDENT y_seq_create($2, 0)
-     | LITERAL opt_newlines INDENT lines_literal DEDENT y_scalar_create($4, '|')
-     | LITERAL lines_literal y_scalar_create($2, '|')
-     | FOLDED opt_newlines INDENT lines_folded DEDENT y_scalar_create($4, '>')
-     | FOLDED lines_folded y_scalar_create($2, '>') ;
+     | LITERAL opt_newlines INDENT lines_literal DEDENT y_scalar_create_chomped($4, $1, '|')
+     | LITERAL lines_literal y_scalar_create_chomped($2, $1, '|')
+     | FOLDED opt_newlines INDENT lines_folded DEDENT y_scalar_create_chomped($4, $1, '>')
+     | FOLDED lines_folded y_scalar_create_chomped($2, $1, '>') ;
 
 map_list : pair $1
          | map_list pair y_list_concat($1, $2)

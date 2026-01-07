@@ -47,8 +47,12 @@ tests/yaml-test-suite/data: .gitmodules
 	git submodule update --init --recursive tests/yaml-test-suite
 	$(MAKE) -C tests/yaml-test-suite data
 
+
 yaml-test-suite: $(TITI) tests/yaml-test-suite/data
 	@./scripts/yaml-test-suite.sh ./$(TITI) tests/yaml-test-suite/data
+
+reference-test-suite: $(TITI) tests/yaml-test-suite/data
+	@./scripts/reference-test-suite.sh ./$(TITI) tests/yaml-test-suite/data
 
 # Utilities
 clean:

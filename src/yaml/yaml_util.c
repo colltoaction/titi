@@ -179,6 +179,16 @@ void y_stream_mark_explicit_end(Node* stream) {
     }
 }
 
+Node* y_stream_handle_end(Node* stream) {
+    y_stream_mark_explicit_end(stream);
+    return stream;
+}
+
+Node* y_stream_handle_end_append(Node* stream, Node* doc) {
+    y_stream_mark_explicit_end(stream);
+    return y_stream_append(stream, doc);
+}
+
 Node* y_doc_create(Node* n, const char* meta) {
     return ndoc(n, meta ? u_dup(meta) : NULL);
 }
@@ -215,6 +225,38 @@ Node* y_seq_create(NodeList items, char flow) {
 
 Node* y_scalar_create(char* val, char type) {
     return nscalar(val, type);
+}
+
+// Chomping: - (strip), + (keep), default (clip)
+char* y_chomp(char* s, char* mod) {
+    if (!s) return NULL;
+    int len = strlen(s);
+    if (len == 0) return s;
+    
+    char mode = 'c'; // clip
+    if (strstr(mod, "-")) mode = 's'; // strip
+    else if (strstr(mod, "+")) mode = 'k'; // keep
+    
+    if (mode == 'k') return s;
+    
+    if (mode == 's') {
+        while (len > 0 && s[len-1] == '\n') {
+            s[--len] = '\0';
+        }
+        return s;
+    }
+    
+    // clip: keep at most one trailing newline
+    if (len > 0 && s[len-1] == '\n') {
+        while (len > 1 && s[len-2] == '\n') {
+             s[--len] = '\0';
+        }
+    }
+    return s;
+}
+
+Node* y_scalar_create_chomped(char* val, char* mod, char type) {
+    return nscalar(y_chomp(val, mod), type);
 }
 
 Node* y_alias_create(char* val) {
