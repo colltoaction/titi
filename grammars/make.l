@@ -14,7 +14,7 @@
 ^[^\t\n=:#]+/[ \t]*= return m_token_var(m_text, m_leng);
 ^[^\t\n=:#]+/[ \t]*: return m_token_target(m_text, m_leng);
 ^\t.*             return m_token_cmd(m_text);
-[^ \t\n=:#]+      return m_token_word(m_text);
+[^ \t\n=:#|]+     return m_token_word(m_text);
 \n                return m_token_newline();
 "|"               return m_token_char(M_PIPE);
 ":"               return m_token_char(M_COLON);
