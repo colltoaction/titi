@@ -26,11 +26,11 @@ extern int m_parse();
 extern void *m__scan_string(const char *);
 extern int m_lex_destroy();
 
-// Error handlers
-void y_error(const char *s) { fprintf(stderr, "YAML Error: %s\n", s); }
-void j_error(const char *s) { fprintf(stderr, "JSON Error: %s\n", s); }
-void l_error(const char *s) { fprintf(stderr, "LISP Error: %s\n", s); }
-void m_error(const char *s) { fprintf(stderr, "MAKE Error: %s\n", s); }
+// Error handlers are now in their respective directories
+extern void y_error(const char *s);
+extern void j_error(const char *s);
+extern void l_error(const char *s);
+extern void m_error(const char *s);
 
 int run_parsers(const char *input) {
     root = NULL;
@@ -59,7 +59,7 @@ int run_parsers(const char *input) {
 
 
 int main(int argc, char **argv) {
-    y_debug = 1;
+    y_debug = getenv("TITI_DEBUG") ? 1 : 0;
     int ast_mode = 0;
     int event_mode = 0;
     char *filename = NULL;
