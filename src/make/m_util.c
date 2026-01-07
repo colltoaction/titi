@@ -6,11 +6,13 @@
 int m_token_char(int t) { return u_token_char(t); }
 
 int m_token_var(const char* text, int len) {
+    while (len > 0 && isspace(text[len-1])) len--;
     m_lval.str = u_ndup(text, len);
     return M_VAR;
 }
 
 int m_token_target(const char* text, int len) {
+    while (len > 0 && isspace(text[len-1])) len--;
     m_lval.str = u_ndup(text, len);
     return M_TARGET;
 }

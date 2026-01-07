@@ -1,6 +1,6 @@
 %{
 #define _POSIX_C_SOURCE 200809L
-#include "l_util.h"
+#include "lisp_util.h"
 %}
 
 %option noyywrap yylineno prefix="l_" noinput nounput

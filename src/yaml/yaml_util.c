@@ -292,6 +292,28 @@ char* y_nl_scalar(char* s1, char* s2) {
     return nlscalar(s1, s2);
 }
 
+// Added Helpers
+Node* y_stream_start_with(Node* doc) {
+    Node* stream = y_stream_init();
+    return y_stream_append(stream, doc);
+}
+
+Node* y_doc_from_map(NodeList list) {
+    return y_doc_create(y_map_create(list, 0), NULL);
+}
+
+Node* y_doc_from_seq(NodeList list) {
+    return y_doc_create(y_seq_create(list, 0), NULL);
+}
+
+Node* y_marked_doc_from_map(NodeList list, char* meta) {
+    return y_marked_doc_create(y_map_create(list, 0), meta);
+}
+
+Node* y_marked_doc_from_seq(NodeList list, char* meta) {
+    return y_marked_doc_create(y_seq_create(list, 0), meta);
+}
+
 // Validation: block scalar modifiers
 // Valid: | |+ |- |1 |2 |1+ |2- etc
 // Invalid: |0 (explicit 0 indent)

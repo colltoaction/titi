@@ -79,6 +79,13 @@ NodeList y_map_entry(Node* key, Node* val);
 NodeList y_map_entry_empty(Node* key);
 NodeList y_seq_entry_create(Node* item);
 NodeList y_list_concat(NodeList l1, NodeList l2);
+
+Node* y_stream_start_with(Node* doc);
+Node* y_doc_from_map(NodeList list);
+Node* y_doc_from_seq(NodeList list);
+Node* y_marked_doc_from_map(NodeList list, char* meta);
+Node* y_marked_doc_from_seq(NodeList list, char* meta);
+NodeList y_list_concat(NodeList l1, NodeList l2);
 char* y_scalar_join(char* s1, char* s2);
 char* y_nl_scalar(char* s1, char* s2);
 

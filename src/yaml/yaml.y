@@ -34,8 +34,8 @@ stream : /* empty */ y_stream_init()
 
 opt_newlines : /* empty */ | opt_newlines NEWLINE ;
 
-stream_content : opt_newlines bare_document y_stream_append(y_stream_init(), $2)
-               | opt_newlines marked_document y_stream_append(y_stream_init(), $2)
+stream_content : opt_newlines bare_document y_stream_start_with($2)
+               | opt_newlines marked_document y_stream_start_with($2)
                 | stream_content marked_document y_stream_append($1, $2)
                | stream_content DOC_END opt_newlines bare_document y_stream_handle_end_append($1, $4)
                | stream_content DOC_END y_stream_handle_end($1)
@@ -43,16 +43,16 @@ stream_content : opt_newlines bare_document y_stream_append(y_stream_init(), $2)
                | stream_content DEDENT $1 ;
 
 bare_document : node y_doc_create($1, NULL)
-              | map_list y_doc_create(y_map_create($1, 0), NULL)
-              | seq_list y_doc_create(y_seq_create($1, 0), NULL) ;
+              | map_list y_doc_from_map($1)
+              | seq_list y_doc_from_seq($1) ;
 
 marked_document : DOC_START opt_newlines node y_marked_doc_create($3, NULL)
-                | DOC_START opt_newlines map_list y_marked_doc_create(y_map_create($3, 0), NULL)
-                | DOC_START opt_newlines seq_list y_marked_doc_create(y_seq_create($3, 0), NULL)
+                | DOC_START opt_newlines map_list y_marked_doc_from_map($3, NULL)
+                | DOC_START opt_newlines seq_list y_marked_doc_from_seq($3, NULL)
                 | DOC_START opt_newlines y_marked_doc_empty(NULL)
                 | directives DOC_START opt_newlines node y_marked_doc_create($4, $1)
-                | directives DOC_START opt_newlines map_list y_marked_doc_create(y_map_create($4, 0), $1)
-                | directives DOC_START opt_newlines seq_list y_marked_doc_create(y_seq_create($4, 0), $1)
+                | directives DOC_START opt_newlines map_list y_marked_doc_from_map($4, $1)
+                | directives DOC_START opt_newlines seq_list y_marked_doc_from_seq($4, $1)
                 | directives DOC_START opt_newlines y_marked_doc_empty($1) ;
 
 directives : DIRECTIVE y_directive_create($1)

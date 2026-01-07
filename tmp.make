@@ -1,0 +1,46 @@
+include mk/config.mk
+
+# Primary targets
+# Primary targets
+all: stage2
+
+include mk/rules.mk
+
+# Bootstrap
+bootstrap: bin/make bin/cc
+
+# UNIX Bootstrapping Stages
+# -------------------------
+# Stage 0: Host Environment Preparation & Code Generation
+# (Implicitly handled by dependencies on $(GEN)/... and $(BOOT_EXTRACT))
+
+# Stage 1: Bootstrapping Core Tools (make, cc)
+stage1-make: bin/make
+	$(MAKE) -C boot/stage1 copy_make
+
+stage1-cc: stage1-make
+	boot/stage1/bin/make bin/cc
+	$(MAKE) -C boot/stage1 copy_cc
+
+stage1: stage1-make stage1-cc
+
+# Stage 2: Self-Hosting
+stage2: stage1
+	$(MAKE) -C boot/stage2 CC=$(PWD)/boot/stage1/bin/cc
+
+# Tests
+test-circular yaml-test-suite reference-test-suite compare-parsers:
+	$(MAKE) -C tests $@
+
+# Docker
+docker-build:
+	docker build -t titi .
+
+clean:
+	rm -rf $(GEN)
+	rm -f $(BOOT_EXTRACT)
+	rm -f $(TITI) json lisp jtiti
+	rm -f *.out *.out2
+
+deep-clean: clean
+	rm -f *.txt

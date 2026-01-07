@@ -11,7 +11,7 @@ CFLAGS = -Wall -Wextra -pedantic -std=c11 -D_POSIX_C_SOURCE=200809L \
 
 # Source Lists
 SRCS = src/util.c src/core/main.c src/parser_error.c $(GEN)/node.c \
-       src/yaml/yaml_util.c \
+       src/yaml/yaml_util.c src/json/j_util.c src/lisp/lisp_util.c \
        src/make/m_util.c src/y/y_util.c \
        $(GEN)/lexer_y.c $(GEN)/parser_y.c \
        $(GEN)/lexer_j.c $(GEN)/parser_j.c \
