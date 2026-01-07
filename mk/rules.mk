@@ -106,6 +106,19 @@ $(GEN)/lexer_yy.c: $(GEN)/y.l $(GEN)/parser_yy.h $(GEN)/node.h | $(GEN)
 $(GEN)/parser_yy.c $(GEN)/parser_yy.h: $(GEN)/y.y $(GEN)/node.h | $(GEN)
 	$(YACC) -p yy -d $< -o $(GEN)/parser_yy.c --defines=$(GEN)/parser_yy.h
 
+# SH Parser
+$(GEN)/sh.l: lib/sh.yaml $(BOOT_EXTRACT) grammars/sh.l | $(GEN)
+	$(BOOT_EXTRACT) lib/sh.yaml lexer > $@
+
+$(GEN)/sh.y: lib/sh.yaml $(BOOT_EXTRACT) grammars/sh.y | $(GEN)
+	$(BOOT_EXTRACT) lib/sh.yaml grammar > $@
+
+$(GEN)/lexer_sh.c: $(GEN)/sh.l $(GEN)/parser_sh.h $(GEN)/node.h | $(GEN)
+	$(LEX) -o $@ $<
+
+$(GEN)/parser_sh.c $(GEN)/parser_sh.h: $(GEN)/sh.y $(GEN)/node.h | $(GEN)
+	$(YACC) -d $< -o $(GEN)/parser_sh.c --defines=$(GEN)/parser_sh.h
+
 # Main Binary
 $(TITI): $(SRCS) $(GEN)/node.h $(GEN)/node.c
 	@mkdir -p $(dir $(TITI))
@@ -116,4 +129,7 @@ bin/make: src/make/make_main.c src/util.c $(GEN)/node.c src/make/m_util.c $(GEN)
 	$(CC) $(CFLAGS) $^ -lfl -o $@
 
 bin/cc: src/c/c_main.c src/util.c $(GEN)/node.c $(GEN)/lexer_c.c $(GEN)/parser_c.c
+	$(CC) $(CFLAGS) $^ -lfl -o $@
+
+bin/titi-sh: src/sh/sh_main.c src/sh/sh_util.c src/util.c $(GEN)/node.c $(GEN)/lexer_sh.c $(GEN)/parser_sh.c
 	$(CC) $(CFLAGS) $^ -lfl -o $@
