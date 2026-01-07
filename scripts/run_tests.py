@@ -4,7 +4,7 @@ import subprocess
 import yaml
 import sys
 
-TEST_DIR = "../yaml-test-suite/src"
+TEST_DIR = "tests/yaml-test-suite/src"
 PARSER = os.environ.get("PARSER", "./titi")
 
 passed = 0
