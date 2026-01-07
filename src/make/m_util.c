@@ -51,3 +51,10 @@ Node* m_var_create(char* name, NodeList words) {
     n->children = nappend(n->children, nseq(words, 0));
     return n;
 }
+
+Node* m_include_create(NodeList words) {
+    Node *n = nnew(N_MAP);
+    n->children = nappend(n->children, nscalar("include", ':'));
+    n->children = nappend(n->children, nseq(words, 0));
+    return n;
+}

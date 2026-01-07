@@ -11,9 +11,9 @@
 %define api.value.type {union NodeUnion}
 
 %token <str> VAR TARGET CMD WORD
-%token COLON ASSIGN NEWLINE
+%token COLON ASSIGN NEWLINE INCLUDE
 
-%type <node> stream item rule var
+%type <node> stream item rule var include
 %type <list> items lines deps words
 
 %start stream
@@ -27,7 +27,10 @@ items : /* empty */ { $$ = NULL; }
 
 item : rule { $$ = $1; }
      | var { $$ = $1; }
+     | include { $$ = $1; }
      | NEWLINE { $$ = NULL; } ;
+
+include : INCLUDE words NEWLINE { $$ = m_include_create($2); } ;
 
 rule : TARGET COLON deps NEWLINE lines { $$ = m_rule_create($1, $3, $5); } ;
 

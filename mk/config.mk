@@ -1,0 +1,18 @@
+# Configuration and Variable Definitions
+TITI = $(notdir $(CURDIR))
+CC = cc
+LEX = flex
+YACC = bison
+BOOT_EXTRACT = ./boot_extract
+GEN = gen
+CFLAGS = -Wall -Wextra -Werror -pedantic -std=c11 -D_POSIX_C_SOURCE=200809L \
+         -I. -I./src -I./src/core -I./src/yaml -I./src/json -I./src/lisp -I./src/make -I./src/y -I./$(GEN)
+
+# Source Lists
+SRCS = src/util.c src/core/main.c $(GEN)/node.c \
+       src/yaml/yaml_util.c src/make/m_util.c src/y/y_util.c \
+       $(GEN)/lexer_y.c $(GEN)/parser_y.c \
+       $(GEN)/lexer_j.c $(GEN)/parser_j.c \
+       $(GEN)/lexer_l.c $(GEN)/parser_l.c \
+       $(GEN)/lexer_m.c $(GEN)/parser_m.c \
+       $(GEN)/lexer_yy.c $(GEN)/parser_yy.c
