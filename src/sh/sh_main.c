@@ -13,13 +13,54 @@ void sh_error(const char *s) {
     fprintf(stderr, "sh: %s\n", s);
 }
 
+// Helper to process a command string
+void process_command(const char *cmd) {
+    // Append newline because the grammar expects it
+    char *input = malloc(strlen(cmd) + 2);
+    strcpy(input, cmd);
+    strcat(input, "\n");
+
+    sh__scan_string(input);
+    sh_parse();
+    sh_lex_destroy();
+    free(input);
+}
+
 int main(int argc, char **argv) {
-    (void)argc; (void)argv;
-    char line[4096];
     char *user = getenv("USER");
     if (!user) user = "titi";
     char cwd[1024];
 
+    // Check for arguments
+    if (argc > 1) {
+        if (strcmp(argv[1], "-c") == 0) {
+            if (argc > 2) {
+                process_command(argv[2]);
+                return 0;
+            } else {
+                fprintf(stderr, "sh: -c requires an argument\n");
+                return 1;
+            }
+        } else {
+            // Assume script file
+            FILE *f = fopen(argv[1], "r");
+            if (!f) {
+                perror(argv[1]);
+                return 1;
+            }
+            // Read file line by line
+            char line[4096];
+            while (fgets(line, sizeof(line), f)) {
+                sh__scan_string(line);
+                sh_parse();
+                sh_lex_destroy();
+            }
+            fclose(f);
+            return 0;
+        }
+    }
+
+    // Interactive mode
     printf("Welcome to titi-sh (Grammar-based)\n");
 
     while (1) {
@@ -30,6 +71,7 @@ int main(int argc, char **argv) {
         }
         fflush(stdout);
 
+        char line[4096];
         if (!fgets(line, sizeof(line), stdin)) break;
 
         sh__scan_string(line);
