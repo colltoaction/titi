@@ -403,6 +403,7 @@ static void act_start_uart_session(void) { printf("# Action: start_uart_session 
 int main(int argc, char **argv) {
     if (argc < 2) return 1;
     fa_init(&ctx);
+
     // Register actions for bootstrap sequence
     register_action("fa_init", act_fa_init);
     register_action("load_meta_grammar", act_load_meta_grammar);
@@ -410,7 +411,8 @@ int main(int argc, char **argv) {
     register_action("generate_bitstream", act_generate_bitstream);
     register_action("flash_fpga", act_flash_fpga);
     register_action("start_uart_session", act_start_uart_session);
-    // Also keep previous generic registration for any other actions
+    
+    // Legacy registrations
     register_action("fa_new_context", act_fa_init);
     register_action("parse_meta", act_load_meta_grammar);
     register_action("compile_isa", act_compile_verilog_target);
@@ -419,14 +421,34 @@ int main(int argc, char **argv) {
     register_action("uart_init", act_start_uart_session);
     register_action("uart_loop", act_start_uart_session);
 
-    FILE *f = fopen(argv[1], "r");
-    if (!f) return 1;
+    char *target_rule = NULL;
+    char *grammar_file = NULL;
+
+    for (int i=1; i<argc; i++) {
+        if (strcmp(argv[i], "--exec") == 0 && i+1 < argc) {
+            target_rule = argv[i+1];
+            i++;
+        } else {
+            grammar_file = argv[i];
+        }
+    }
+
+    if (!grammar_file) {
+        fprintf(stderr, "Usage: %s <grammar.bnf> [--exec <rule>]\n", argv[0]);
+        return 1;
+    }
+
+    FILE *f = fopen(grammar_file, "r");
+    if (!f) {
+        perror("fopen");
+        return 1;
+    }
     fseek(f, 0, SEEK_END);
     long len = ftell(f);
     fseek(f, 0, SEEK_SET);
     char *input = malloc(len + 1);
-    fread(input, 1, len, f);
-    input[len] = '\0';
+    long read = fread(input, 1, len, f);
+    input[read] = '\0';
     fclose(f);
 
     parse_bnf_and_compile(input);
@@ -439,36 +461,23 @@ int main(int argc, char **argv) {
             printf("Rule: %-20s (NFA: FAILED TO COMPILE)\n", rules[i].name);
         }
     }
-    // Test matching
-    printf("\n# Testing NFA Matcher:\n");
+    
+    // Execute
     for (int i=0; i<rule_count; i++) {
-        if (strcmp(rules[i].name, "operator") == 0) {
-            const char *test = "+";
-            printf("Match 'operator' against '%s': %s\n", test, fa_match(rules[i].nfa, test) ? "YES" : "NO");
-            test = "*";
-            printf("Match 'operator' against '%s': %s\n", test, fa_match(rules[i].nfa, test) ? "YES" : "NO");
-             test = "==";
-            printf("Match 'operator' against '%s': %s\n", test, fa_match(rules[i].nfa, test) ? "YES" : "NO");
-            test = "?";
-            printf("Match 'operator' against '%s': %s\n", test, fa_match(rules[i].nfa, test) ? "YES" : "NO");
-        }
-        if (strcmp(rules[i].name, "bootstrap_sequence") == 0) {
-            printf("\n# Executing Bootstrap Sequence:\n");
-            fa_execute(rules[i].nfa);
-        }
-        if (strcmp(rules[i].name, "hello") == 0) {
-            printf("\n# Deriving from 'hello':\n");
-            fa_derive(rules[i].nfa);
-            printf("\n");
-        }
-        if (strcmp(rules[i].name, "elf_header") == 0) {
-            printf("\n# Deriving from 'elf_header' (Hex Dump):\n");
-            // To visualize binary, we might need a hex dumper, 
-            // but for now it will just spit it out.
-            fa_derive(rules[i].nfa);
-            printf("\n");
+        if (target_rule) {
+            if (strcmp(rules[i].name, target_rule) == 0) {
+                 printf("\n# Executing Target Rule '%s':\n", target_rule);
+                 fa_execute(rules[i].nfa);
+            }
+        } else {
+            // Default behavior if no target specified
+            if (strcmp(rules[i].name, "bootstrap_sequence") == 0) {
+                printf("\n# Executing Bootstrap Sequence:\n");
+                fa_execute(rules[i].nfa);
+            }
         }
     }
 
+    free(input);
     return 0;
 }

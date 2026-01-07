@@ -1,0 +1,23 @@
+; The Run Language Grammar
+; Based on "Programs as Diagrams" by Dusko Pavlovic
+; Defines the categorical morphisms for the Monoidal Computer
+
+program ::= morphism
+
+morphism ::=
+    generator
+  | composition
+  | tensor
+  | "id"
+
+generator ::=
+    "constant"
+  | "partial" 
+  | "evaluate"
+  | "embed"
+  | IDENTIFIER
+
+composition ::= morphism ">>" morphism
+tensor ::= morphism "@" morphism
+
+IDENTIFIER ::= [a-zA-Z_][a-zA-Z0-9_]*

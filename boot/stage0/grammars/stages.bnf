@@ -1,0 +1,19 @@
+; Stage setup grammar
+; Describes the hierarchy of boot stages
+
+root ::= stage*
+
+stage ::= "stage" stage_id "{" stage_content "}"
+
+stage_id ::= "0" | "1" | "2" | "3"
+
+stage_content ::= ( definition | step )*
+
+definition ::= "def" IDENTIFIER "=" LITERAL
+step ::= "run" IDENTIFIER args?
+
+args ::= "(" arg_list ")"
+arg_list ::= IDENTIFIER ( "," IDENTIFIER )*
+
+IDENTIFIER ::= [a-zA-Z_][a-zA-Z0-9_]*
+LITERAL ::= '"' [^"]* '"'
