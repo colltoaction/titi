@@ -1,6 +1,8 @@
 #ifndef L_UTIL_H
 #define L_UTIL_H
 
+#define _POSIX_C_SOURCE 200809L
+
 #include "node.h"
 #include "parser_l.h"
 

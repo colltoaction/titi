@@ -1,6 +1,8 @@
 #ifndef J_UTIL_H
 #define J_UTIL_H
 
+#define _POSIX_C_SOURCE 200809L
+
 #include "node.h"
 #include "parser_j.h"
 

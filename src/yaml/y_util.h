@@ -1,6 +1,8 @@
 #ifndef Y_UTIL_H
 #define Y_UTIL_H
 
+#define _POSIX_C_SOURCE 200809L
+
 #include "node.h"
 #include "node_ops.h"
 #include "node_print.h"

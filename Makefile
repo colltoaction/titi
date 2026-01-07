@@ -4,7 +4,8 @@ LEX = flex
 YACC = bison
 BOOT_EXTRACT = ./boot_extract
 GEN = gen
-CFLAGS = -I. -I./src/core -I./src/yaml -I./src/json -I./src/lisp -I./src/make -I./$(GEN)
+CFLAGS = -Wall -Wextra -Werror -pedantic -std=c11 -D_POSIX_C_SOURCE=200809L \
+         -I. -I./src/core -I./src/yaml -I./src/json -I./src/lisp -I./src/make -I./$(GEN)
 
 # Primary targets
 all: $(TITI)
@@ -13,22 +14,23 @@ all: $(TITI)
 $(BOOT_EXTRACT): src/boot_extract.c
 	$(CC) src/boot_extract.c -o $(BOOT_EXTRACT)
 
-# Generated Parsers
+# Generated directory
 $(GEN):
 	mkdir -p $(GEN)
 
-$(GEN)/node.h: node.yaml $(BOOT_EXTRACT) src/core/node.h | $(GEN)
-	$(BOOT_EXTRACT) node.yaml header > $@
+# Node generation
+$(GEN)/node.h: lib/node.yaml $(BOOT_EXTRACT) src/core/node.h | $(GEN)
+	$(BOOT_EXTRACT) lib/node.yaml header > $@
 
-$(GEN)/node.c: node.yaml $(BOOT_EXTRACT) src/core/node.c | $(GEN)
-	$(BOOT_EXTRACT) node.yaml code > $@
+$(GEN)/node.c: lib/node.yaml $(BOOT_EXTRACT) src/core/node.c | $(GEN)
+	$(BOOT_EXTRACT) lib/node.yaml code > $@
 
-# YAML
-$(GEN)/yaml.l: yaml.yaml $(BOOT_EXTRACT) src/yaml/yaml.l | $(GEN)
-	$(BOOT_EXTRACT) yaml.yaml lexer > $@
+# YAML Parser
+$(GEN)/yaml.l: lib/yaml.yaml $(BOOT_EXTRACT) src/yaml/yaml.l | $(GEN)
+	$(BOOT_EXTRACT) lib/yaml.yaml lexer > $@
 
-$(GEN)/yaml.y: yaml.yaml $(BOOT_EXTRACT) src/yaml/yaml.y | $(GEN)
-	$(BOOT_EXTRACT) yaml.yaml grammar > $@
+$(GEN)/yaml.y: lib/yaml.yaml $(BOOT_EXTRACT) src/yaml/yaml.y | $(GEN)
+	$(BOOT_EXTRACT) lib/yaml.yaml grammar > $@
 
 $(GEN)/lexer_y.c: $(GEN)/yaml.l $(GEN)/parser_y.h $(GEN)/node.h | $(GEN)
 	$(LEX) -o $@ $<
@@ -36,12 +38,12 @@ $(GEN)/lexer_y.c: $(GEN)/yaml.l $(GEN)/parser_y.h $(GEN)/node.h | $(GEN)
 $(GEN)/parser_y.c $(GEN)/parser_y.h: $(GEN)/yaml.y $(GEN)/node.h | $(GEN)
 	$(YACC) -t -d $< -o $(GEN)/parser_y.c --defines=$(GEN)/parser_y.h
 
-# JSON
-$(GEN)/json.l: json.yaml $(BOOT_EXTRACT) src/json/json.l | $(GEN)
-	$(BOOT_EXTRACT) json.yaml lexer > $@
+# JSON Parser
+$(GEN)/json.l: lib/json.yaml $(BOOT_EXTRACT) src/json/json.l | $(GEN)
+	$(BOOT_EXTRACT) lib/json.yaml lexer > $@
 
-$(GEN)/json.y: json.yaml $(BOOT_EXTRACT) src/json/json.y | $(GEN)
-	$(BOOT_EXTRACT) json.yaml grammar > $@
+$(GEN)/json.y: lib/json.yaml $(BOOT_EXTRACT) src/json/json.y | $(GEN)
+	$(BOOT_EXTRACT) lib/json.yaml grammar > $@
 
 $(GEN)/lexer_j.c: $(GEN)/json.l $(GEN)/parser_j.h $(GEN)/node.h | $(GEN)
 	$(LEX) -o $@ $<
@@ -49,12 +51,12 @@ $(GEN)/lexer_j.c: $(GEN)/json.l $(GEN)/parser_j.h $(GEN)/node.h | $(GEN)
 $(GEN)/parser_j.c $(GEN)/parser_j.h: $(GEN)/json.y $(GEN)/node.h | $(GEN)
 	$(YACC) -d $< -o $(GEN)/parser_j.c --defines=$(GEN)/parser_j.h
 
-# LISP
-$(GEN)/lisp.l: lisp.yaml $(BOOT_EXTRACT) src/lisp/lisp.l | $(GEN)
-	$(BOOT_EXTRACT) lisp.yaml lexer > $@
+# LISP Parser
+$(GEN)/lisp.l: lib/lisp.yaml $(BOOT_EXTRACT) src/lisp/lisp.l | $(GEN)
+	$(BOOT_EXTRACT) lib/lisp.yaml lexer > $@
 
-$(GEN)/lisp.y: lisp.yaml $(BOOT_EXTRACT) src/lisp/lisp.y | $(GEN)
-	$(BOOT_EXTRACT) lisp.yaml grammar > $@
+$(GEN)/lisp.y: lib/lisp.yaml $(BOOT_EXTRACT) src/lisp/lisp.y | $(GEN)
+	$(BOOT_EXTRACT) lib/lisp.yaml grammar > $@
 
 $(GEN)/lexer_l.c: $(GEN)/lisp.l $(GEN)/parser_l.h $(GEN)/node.h | $(GEN)
 	$(LEX) -o $@ $<
@@ -62,7 +64,7 @@ $(GEN)/lexer_l.c: $(GEN)/lisp.l $(GEN)/parser_l.h $(GEN)/node.h | $(GEN)
 $(GEN)/parser_l.c $(GEN)/parser_l.h: $(GEN)/lisp.y $(GEN)/node.h | $(GEN)
 	$(YACC) -d $< -o $(GEN)/parser_l.c --defines=$(GEN)/parser_l.h
 
-# MAKE
+# MAKE Parser
 $(GEN)/lexer_m.c: src/make/make.l $(GEN)/parser_m.h $(GEN)/node.h | $(GEN)
 	$(LEX) -o $@ $<
 
@@ -70,7 +72,8 @@ $(GEN)/parser_m.c $(GEN)/parser_m.h: src/make/make.y $(GEN)/node.h | $(GEN)
 	$(YACC) -d $< -o $(GEN)/parser_m.c --defines=$(GEN)/parser_m.h
 
 # Main Binary
-SRCS = src/core/node.c src/core/main.c src/yaml/y_util.c src/json/j_util.c src/lisp/l_util.c src/make/m_util.c \
+SRCS = src/core/node.c src/core/main.c \
+       src/yaml/y_util.c src/json/j_util.c src/lisp/l_util.c src/make/m_util.c \
        $(GEN)/lexer_y.c $(GEN)/parser_y.c \
        $(GEN)/lexer_j.c $(GEN)/parser_j.c \
        $(GEN)/lexer_l.c $(GEN)/parser_l.c \
@@ -81,7 +84,7 @@ $(TITI): $(SRCS) $(GEN)/node.h $(GEN)/node.c
 
 # Circular Test
 test-circular: $(TITI)
-	./$(TITI) < node.yaml > node.yaml.out
+	./$(TITI) < lib/node.yaml > node.yaml.out
 	./$(TITI) < node.yaml.out > node.yaml.out2
 	diff node.yaml.out node.yaml.out2
 	@echo "Circular test PASSED!"
@@ -99,6 +102,3 @@ deep-clean: clean
 	rm -rf lib/computer/__pycache__ lib/computer/yaml/__pycache__ lib/computer/x/__pycache__
 
 .PHONY: all clean deep-clean test-circular
-
-
-
