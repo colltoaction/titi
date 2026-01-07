@@ -40,7 +40,7 @@ int y_handle_eof() {
 extern Y_STYPE y_lval;
 
 int y_directive(const char* text) {
-    y_lval.str = strdup(text);
+    y_lval.str = u_dup(text);
     return Y_DIRECTIVE;
 }
 
@@ -77,21 +77,12 @@ int y_flow_end(int tok) {
     return tok;
 }
 
-int y_anchor(const char* text) { y_lval.str = strdup(text+1); return Y_ANCHOR; }
-int y_alias(const char* text) { y_lval.str = strdup(text+1); return Y_ALIAS; }
-int y_tag(const char* text) { y_lval.str = strdup(text+1); return Y_TAG; }
-
-int y_dquote(const char* text, int len) { y_lval.str = strndup(text+1, len-2); return Y_DQUOTE_STRING; }
-int y_squote(const char* text, int len) { y_lval.str = strndup(text+1, len-2); return Y_SQUOTE_STRING; }
-
 int y_plain(const char* text) {
     fprintf(stderr, "LEX: PLAIN %s\n", text);
-    y_lval.str = strdup(text); 
+    y_lval.str = u_dup(text); 
     return Y_PLAIN_SCALAR;
 }
 
-int y_literal(const char* text) { y_lval.str = strdup(text); return Y_LITERAL; }
-int y_folded(const char* text) { y_lval.str = strdup(text); return Y_FOLDED; }
 
 int y_lex() {
     int ret;
@@ -148,9 +139,9 @@ char* y_tag_str(char* s) {
     return res;
 }
 
-char* y_special_str(const char* s) {
-    return strdup(s);
-}
+
+
+
 
 Node* y_prop_create_anchor(char* s) {
     Node* n = nnew(0);

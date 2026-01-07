@@ -5,6 +5,8 @@
 #include "node.h"
 #include "node_ops.h"
 #include "node_print.h"
+#include "util.h"
+
 
 // Parser declarations
 extern int y_parse();
@@ -53,19 +55,7 @@ int run_parsers(const char *input) {
     return 1;
 }
 
-char* load_file(const char *filename) {
-    FILE *f = fopen(filename, "r");
-    if (!f) return NULL;
-    fseek(f, 0, SEEK_END);
-    long size = ftell(f);
-    fseek(f, 0, SEEK_SET);
-    char *c = malloc(size + 1);
-    if (!c) { fclose(f); return NULL; }
-    fread(c, 1, size, f);
-    c[size] = '\0';
-    fclose(f);
-    return c;
-}
+
 
 int main(int argc, char **argv) {
     int ast_mode = 0;
@@ -91,7 +81,7 @@ int main(int argc, char **argv) {
     }
 
     char *input = NULL;
-    if (filename) input = load_file(filename);
+    if (filename) input = u_load_file(filename);
     else if (!isatty(0)) {
         // Read from stdin
         char buffer[4096];

@@ -1,15 +1,23 @@
 #ifndef L_UTIL_H
 #define L_UTIL_H
 
-#define _POSIX_C_SOURCE 200809L
+#include "util.h"
+#include "l_parser.h"
 
-#include "node.h"
-#include "parser_l.h"
+extern L_STYPE l_lval;
 
 // Actions
-int l_token_char(int t);
-int l_token_str(const char* text, int len);
-int l_token_nil();
-int l_token_atom(const char* text);
+static inline int l_token_char(int t) { return u_token_char(t); }
+static inline int l_token_nil() { return L_NIL; }
+static inline int l_token_str(const char* text, int len) {
+    l_lval.str = u_unquote(text, len);
+    return L_STRING;
+}
+static inline int l_token_atom(const char* text) {
+    l_lval.str = u_dup(text);
+    return L_STRING;
+}
 
 #endif
+
+

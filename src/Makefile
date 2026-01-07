@@ -2,15 +2,20 @@ CC = cc
 CFLAGS = -Icore -Iyaml -Ijson -Ilisp -Imake -I.
 LDFLAGS = -lfl
 
-titi: y_lexer.o y_parser.o y_util.o j_lexer.o j_parser.o l_lexer.o l_parser.o m_lexer.o m_parser.o node.o main.o
+titi: y_lexer.o y_parser.o y_util.o j_lexer.o j_parser.o l_lexer.o l_parser.o m_lexer.o m_parser.o m_util.o node.o main.o util.o
 	$(CC) -o titi $^ $(LDFLAGS)
+
 
 # Core
 node.o: core/node.c core/node.h core/node_ops.h core/node_print.h
 	$(CC) $(CFLAGS) -c core/node.c -o node.o
 
-main.o: core/main.c core/node.h core/parser_api.h
+main.o: core/main.c core/node.h core/parser_api.h util.h
 	$(CC) $(CFLAGS) -c core/main.c -o main.o
+
+util.o: util.c util.h core/node.h
+	$(CC) $(CFLAGS) -c util.c -o util.o
+
 
 # YAML
 y_lexer.c: yaml/yaml.l parser_y.h
@@ -25,14 +30,16 @@ y_lexer.o: y_lexer.c core/node.h yaml/y_util.h
 y_parser.o: y_parser.c core/node.h
 	$(CC) $(CFLAGS) -c y_parser.c -o y_parser.o
 
-y_util.o: yaml/y_util.c yaml/y_util.h core/node.h
+y_util.o: yaml/y_util.c yaml/y_util.h core/node.h parser_y.h
+
 	$(CC) $(CFLAGS) -c yaml/y_util.c -o y_util.o
 
-yaml_main.o: yaml/yaml.c yaml/y_util.h core/node.h core/node_print.h
+yaml_main.o: yaml/yaml.c yaml/y_util.h core/node.h core/node_print.h util.h
 	$(CC) $(CFLAGS) -c yaml/yaml.c -o yaml_main.o
 
-titi-yaml: y_lexer.o y_parser.o y_util.o node.o yaml_main.o
+titi-yaml: y_lexer.o y_parser.o y_util.o node.o yaml_main.o util.o
 	$(CC) -o titi-yaml $^ $(LDFLAGS)
+
 
 # JSON
 j_lexer.c: json/json.l j_parser.h
@@ -72,6 +79,11 @@ m_lexer.o: m_lexer.c core/node.h
 
 m_parser.o: m_parser.c core/node.h
 	$(CC) $(CFLAGS) -c m_parser.c -o m_parser.o
+
+m_util.o: make/m_util.c make/m_util.h util.h m_parser.h
+
+	$(CC) $(CFLAGS) -c make/m_util.c -o m_util.o
+
 
 clean:
 	rm -f *_lexer.c *_parser.c *_parser.h parser_y.h *.o titi titi-yaml proof stdout stderr
