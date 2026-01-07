@@ -7,11 +7,15 @@
 
 %%
 
-^[A-Za-z0-9._/-]+: { return m_token_target(m_text, m_leng); }
-^\t.*             { return m_token_cmd(m_text); }
-\n                { return m_token_newline(); }
-":"               { return m_token_char(M_COLON); }
-[ \t]+            { /* ignore */ }
-.                 { return m_text[0]; }
+^[ \t]*#.*        /* ignore comments */
+^[A-Za-z0-9._/-]+/[ \t]*= return m_token_var(m_text, m_leng);
+^[A-Za-z0-9._/-]+/[ \t]*: return m_token_target(m_text, m_leng);
+^\t.*             return m_token_cmd(m_text);
+[A-Za-z0-9._/-]+  return m_token_word(m_text);
+\n                return m_token_newline();
+":"               return m_token_char(M_COLON);
+"="               return m_token_char(M_ASSIGN);
+[ \t]+            /* ignore */
+.                 return m_text[0];
 
 %%

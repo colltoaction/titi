@@ -10,27 +10,37 @@
 %define api.token.prefix {M_}
 %define api.value.type {union NodeUnion}
 
-%token <str> VAR ASSIGN TARGET COLON CMD NEWLINE
-%type <node> stream rule line
-%type <list> rules lines
+%token <str> VAR TARGET CMD WORD
+%token COLON ASSIGN NEWLINE
+
+%type <node> stream item rule var
+%type <list> items lines deps words
 
 %start stream
 
 %%
 
-stream : rules { root = nseq($1, 0); $$ = root; } ;
+stream : items { root = nseq($1, 0); } ;
 
-rules : /* empty */ { $$ = NULL; }
-      | rules rule { $$ = nappend($1, $2); }
-      | rules NEWLINE { $$ = $1; } ;
+items : /* empty */ { $$ = NULL; }
+      | items item { if ($2) $$ = nappend($1, $2); else $$ = $1; } ;
 
-rule : TARGET COLON opt_newlines lines { $$ = m_rule_create($1, $4); } ;
+item : rule { $$ = $1; }
+     | var { $$ = $1; }
+     | NEWLINE { $$ = NULL; } ;
+
+rule : TARGET COLON deps NEWLINE lines { $$ = m_rule_create($1, $3, $5); } ;
+
+var : VAR ASSIGN words NEWLINE { $$ = m_var_create($1, $3); } ;
+
+deps : /* empty */ { $$ = NULL; }
+     | deps WORD { $$ = nappend($1, nscalar($2, 0)); } ;
+
+words : /* empty */ { $$ = NULL; }
+      | words WORD { $$ = nappend($1, nscalar($2, 0)); } ;
 
 lines : /* empty */ { $$ = NULL; }
-      | lines line { $$ = nappend($1, $2); } ;
-
-line : CMD NEWLINE { $$ = nscalar($1, '|'); } ;
-
-opt_newlines : /* empty */ | opt_newlines NEWLINE ;
+      | lines CMD NEWLINE { $$ = nappend($1, nscalar($2, '|')); }
+      | lines NEWLINE { $$ = $1; } ;
 
 %%
