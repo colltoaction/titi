@@ -1,0 +1,5 @@
+%YAML 1.2
+--- !categorical
+name: yaml
+lexer: !include src/yaml/yaml.l
+grammar: !include src/yaml/yaml.y

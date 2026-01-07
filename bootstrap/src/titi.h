@@ -20,7 +20,6 @@ Node* napply(Node *n, Node *p);
 Node* nappend(Node *l, Node *i);
 void p_scalar(char *s);
 void nyaml(Node *n, int d, int is_val);
-void nast(Node *n, int d);
 char* jscalar(char *s1, char *s2);
 char* nlscalar(char *s1, char *s2);
 char* load_prompt_file(const char *filename);

@@ -6,33 +6,6 @@ set -e
 echo "# Bootstrapping titi..."
 mkdir -p bootstrap/src bootstrap/bin
 
-# 0. Check for build dependencies (flex and bison)
-echo "# Checking build dependencies..."
-MISSING_DEPS=""
-if ! command -v flex >/dev/null 2>&1; then
-    MISSING_DEPS="$MISSING_DEPS flex"
-fi
-if ! command -v bison >/dev/null 2>&1; then
-    MISSING_DEPS="$MISSING_DEPS bison"
-fi
-
-if [ -n "$MISSING_DEPS" ]; then
-    echo "# Warning: Missing build dependencies:$MISSING_DEPS"
-    echo "# To build the full titi parser, install them with:"
-    if command -v apt-get >/dev/null 2>&1; then
-        echo "#   sudo apt-get install flex bison"
-    elif command -v yum >/dev/null 2>&1; then
-        echo "#   sudo yum install flex bison"
-    elif command -v brew >/dev/null 2>&1; then
-        echo "#   brew install flex bison"
-    elif command -v pacman >/dev/null 2>&1; then
-        echo "#   sudo pacman -S flex bison"
-    else
-        echo "#   (use your system's package manager to install flex and bison)"
-    fi
-    echo "# Continuing with bootstrap parser (limited YAML support)..."
-fi
-
 # 1. Create prompt file if missing
 if [ ! -f prompt ]; then
     echo "# Creating prompt file..."

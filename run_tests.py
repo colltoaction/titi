@@ -52,6 +52,7 @@ for filepath in files:
             expected_fail = test_def.get('fail', False)
             
             # Run the parser
+            print(f"DEBUG INPUT for {filename}:\n{yaml_input}\n---")
             proc = subprocess.run([PARSER], input=yaml_input.encode('utf-8'), capture_output=True)
             
             if expected_fail:

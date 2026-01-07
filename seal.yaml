@@ -1,5 +1,5 @@
 %YAML 1.2.2
---- !titi/script
+--- !titi
 name: seal
 description: "Seal the Genesis Quine"
 steps: [

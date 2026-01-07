@@ -1,0 +1,73 @@
+CC = cc
+CFLAGS = -Icore -Iyaml -Ijson -Ilisp -Imake -I.
+LDFLAGS = -lfl
+
+titi: y_lexer.o y_parser.o y_util.o j_lexer.o j_parser.o l_lexer.o l_parser.o m_lexer.o m_parser.o node.o main.o
+	$(CC) -o titi $^ $(LDFLAGS)
+
+# Core
+node.o: core/node.c core/node.h core/node_ops.h core/node_print.h
+	$(CC) $(CFLAGS) -c core/node.c -o node.o
+
+main.o: core/main.c core/node.h core/parser_api.h
+	$(CC) $(CFLAGS) -c core/main.c -o main.o
+
+# YAML
+y_lexer.c: yaml/yaml.l y_parser.h
+	flex -o y_lexer.c yaml/yaml.l
+
+y_parser.c y_parser.h: yaml/yaml.y
+	bison -d -o y_parser.c yaml/yaml.y
+
+y_lexer.o: y_lexer.c core/node.h y_util.h
+	$(CC) $(CFLAGS) -c y_lexer.c -o y_lexer.o
+
+y_parser.o: y_parser.c core/node.h
+	$(CC) $(CFLAGS) -c y_parser.c -o y_parser.o
+
+y_util.o: yaml/y_util.c yaml/y_util.h core/node.h
+	$(CC) $(CFLAGS) -c yaml/y_util.c -o y_util.o
+
+# JSON
+j_lexer.c: json/json.l j_parser.h
+	flex -o j_lexer.c json/json.l
+
+j_parser.c j_parser.h: json/json.y
+	bison -d -o j_parser.c json/json.y
+
+j_lexer.o: j_lexer.c core/node.h
+	$(CC) $(CFLAGS) -c j_lexer.c -o j_lexer.o
+
+j_parser.o: j_parser.c core/node.h
+	$(CC) $(CFLAGS) -c j_parser.c -o j_parser.o
+
+# LISP
+l_lexer.c: lisp/lisp.l l_parser.h
+	flex -o l_lexer.c lisp/lisp.l
+
+l_parser.c l_parser.h: lisp/lisp.y
+	bison -d -o l_parser.c lisp/lisp.y
+
+l_lexer.o: l_lexer.c core/node.h
+	$(CC) $(CFLAGS) -c l_lexer.c -o l_lexer.o
+
+l_parser.o: l_parser.c core/node.h
+	$(CC) $(CFLAGS) -c l_parser.c -o l_parser.o
+
+# Makefile Parser
+m_lexer.c: make/make.l m_parser.h
+	flex -o m_lexer.c make/make.l
+
+m_parser.c m_parser.h: make/make.y
+	bison -d -o m_parser.c make/make.y
+
+m_lexer.o: m_lexer.c core/node.h
+	$(CC) $(CFLAGS) -c m_lexer.c -o m_lexer.o
+
+m_parser.o: m_parser.c core/node.h
+	$(CC) $(CFLAGS) -c m_parser.c -o m_parser.o
+
+clean:
+	rm -f *_lexer.c *_parser.c *_parser.h *.o titi proof stdout stderr
+
+all: titi

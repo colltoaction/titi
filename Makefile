@@ -1,58 +1,104 @@
-titi = titi
+TITI = $(notdir $(CURDIR))
+CC = cc
+LEX = flex
+YACC = bison
+BOOT_EXTRACT = ./boot_extract
+GEN = gen
+CFLAGS = -I. -I./src/core -I./src/yaml -I./src/json -I./src/lisp -I./src/make -I./$(GEN)
 
-all: $(titi)
+# Primary targets
+all: $(TITI)
 
-$(titi): lexer.c parser.c src/titi_core.c
-	cc -DPROJECT_NAME=\"$(titi)\" -I include lexer.c parser.c src/titi_core.c -lfl -o $(titi)
+# Bootstrapping the extractor
+$(BOOT_EXTRACT): src/boot_extract.c
+	$(CC) src/boot_extract.c -o $(BOOT_EXTRACT)
 
-lexer.c: src/titi_lexer.l
-	flex -o lexer.c src/titi_lexer.l
+# Generated Parsers
+$(GEN):
+	mkdir -p $(GEN)
 
-parser.c: src/titi_grammar.y
-	bison -y -d src/titi_grammar.y -o parser.c
+$(GEN)/node.h: node.yaml $(BOOT_EXTRACT) src/core/node.h | $(GEN)
+	$(BOOT_EXTRACT) node.yaml header > $@
 
-test: $(titi)
-	./$(titi) < prompt > prompt.tmp
-	diff prompt prompt.tmp
-	rm prompt.tmp
-	@echo "Round-trip successful!"
+$(GEN)/node.c: node.yaml $(BOOT_EXTRACT) src/core/node.c | $(GEN)
+	$(BOOT_EXTRACT) node.yaml code > $@
 
-prompt: $(titi)
-	@echo "--- # Titi Unix 0.1.5"
-	@./$(titi)
+# YAML
+$(GEN)/yaml.l: yaml.yaml $(BOOT_EXTRACT) src/yaml/yaml.l | $(GEN)
+	$(BOOT_EXTRACT) yaml.yaml lexer > $@
 
-boot: $(titi)
-	./$(titi) --boot
+$(GEN)/yaml.y: yaml.yaml $(BOOT_EXTRACT) src/yaml/yaml.y | $(GEN)
+	$(BOOT_EXTRACT) yaml.yaml grammar > $@
 
-idempotent: $(titi)
-	./$(titi) --idempotent | ./$(titi)
+$(GEN)/lexer_y.c: $(GEN)/yaml.l $(GEN)/parser_y.h $(GEN)/node.h | $(GEN)
+	$(LEX) -o $@ $<
 
-test-suite: $(titi)
-	PARSER=./$(titi) python3 run_tests.py
+$(GEN)/parser_y.c $(GEN)/parser_y.h: $(GEN)/yaml.y $(GEN)/node.h | $(GEN)
+	$(YACC) -t -d $< -o $(GEN)/parser_y.c --defines=$(GEN)/parser_y.h
 
-repl: $(titi)
-	@./$(titi)
+# JSON
+$(GEN)/json.l: json.yaml $(BOOT_EXTRACT) src/json/json.l | $(GEN)
+	$(BOOT_EXTRACT) json.yaml lexer > $@
 
-repl-py: $(titi)
-	@chmod +x repl.py
-	@./repl.py
+$(GEN)/json.y: json.yaml $(BOOT_EXTRACT) src/json/json.y | $(GEN)
+	$(BOOT_EXTRACT) json.yaml grammar > $@
 
-repl-config: $(titi)
-	@./$(titi) < repl.yaml
+$(GEN)/lexer_j.c: $(GEN)/json.l $(GEN)/parser_j.h $(GEN)/node.h | $(GEN)
+	$(LEX) -o $@ $<
 
-test-repl: $(titi)
-	@python3 test_repl.py
+$(GEN)/parser_j.c $(GEN)/parser_j.h: $(GEN)/json.y $(GEN)/node.h | $(GEN)
+	$(YACC) -d $< -o $(GEN)/parser_j.c --defines=$(GEN)/parser_j.h
 
-test-nested: $(titi)
-	@python3 test_nested.py
+# LISP
+$(GEN)/lisp.l: lisp.yaml $(BOOT_EXTRACT) src/lisp/lisp.l | $(GEN)
+	$(BOOT_EXTRACT) lisp.yaml lexer > $@
 
-install-repl:
-	@chmod +x repl.py
-	@echo "#!/usr/bin/env python3" > /tmp/titi-repl
-	@cat repl.py >> /tmp/titi-repl
-	@chmod +x /tmp/titi-repl
-	@echo "# REPL script prepared at /tmp/titi-repl"
-	@echo "# To install system-wide: sudo mv /tmp/titi-repl /usr/local/bin/titi-repl"
+$(GEN)/lisp.y: lisp.yaml $(BOOT_EXTRACT) src/lisp/lisp.y | $(GEN)
+	$(BOOT_EXTRACT) lisp.yaml grammar > $@
 
+$(GEN)/lexer_l.c: $(GEN)/lisp.l $(GEN)/parser_l.h $(GEN)/node.h | $(GEN)
+	$(LEX) -o $@ $<
+
+$(GEN)/parser_l.c $(GEN)/parser_l.h: $(GEN)/lisp.y $(GEN)/node.h | $(GEN)
+	$(YACC) -d $< -o $(GEN)/parser_l.c --defines=$(GEN)/parser_l.h
+
+# MAKE
+$(GEN)/lexer_m.c: src/make/make.l $(GEN)/parser_m.h $(GEN)/node.h | $(GEN)
+	$(LEX) -o $@ $<
+
+$(GEN)/parser_m.c $(GEN)/parser_m.h: src/make/make.y $(GEN)/node.h | $(GEN)
+	$(YACC) -d $< -o $(GEN)/parser_m.c --defines=$(GEN)/parser_m.h
+
+# Main Binary
+SRCS = src/core/node.c src/core/main.c src/yaml/y_util.c src/json/j_util.c src/lisp/l_util.c src/make/m_util.c \
+       $(GEN)/lexer_y.c $(GEN)/parser_y.c \
+       $(GEN)/lexer_j.c $(GEN)/parser_j.c \
+       $(GEN)/lexer_l.c $(GEN)/parser_l.c \
+       $(GEN)/lexer_m.c $(GEN)/parser_m.c
+
+$(TITI): $(SRCS) $(GEN)/node.h $(GEN)/node.c
+	$(CC) $(CFLAGS) -DPROJECT_NAME=\"$(TITI)\" $(SRCS) -lfl -o $(TITI)
+
+# Circular Test
+test-circular: $(TITI)
+	./$(TITI) < node.yaml > node.yaml.out
+	./$(TITI) < node.yaml.out > node.yaml.out2
+	diff node.yaml.out node.yaml.out2
+	@echo "Circular test PASSED!"
+
+# Utilities
 clean:
-	rm -f lexer.c parser.c parser.h *.o $(titi) stdout stderr
+	rm -rf $(GEN)
+	rm -f $(BOOT_EXTRACT)
+	rm -f $(TITI) json lisp jtiti
+	rm -f *.out *.out2
+
+deep-clean: clean
+	rm -f *.txt
+	rm -f repro.yaml test.yaml prompt_test.yaml test_pipe.yaml file.yaml prompt
+	rm -rf lib/computer/__pycache__ lib/computer/yaml/__pycache__ lib/computer/x/__pycache__
+
+.PHONY: all clean deep-clean test-circular
+
+
+

@@ -1,10 +1,53 @@
-lexer.c
-parser.c
-parser.h
+# Binaries
 titi
-*.o
+gen/
+json
+lisp
+jtiti
+boot
+boot_extract
+bin/yaml/parse
+
+# Intermediate C files
+lexer_y.c
+parser_y.c
+parser_y.h
+lexer_j.c
+parser_j.c
+parser_j.h
+lexer_l.c
+parser_l.c
+parser_l.h
+lex.yy.c
+y.tab.c
+y.tab.h
+
+# Generated source from YAML (should be cleanable)
+node.c
+node.h
+core.c
+core.h
+yaml.l
+yaml.y
+json.l
+json.y
+lisp.l
+lisp.y
+
+# Python
 __pycache__/
-bootstrap/src/
-bootstrap/bin/
-bootstrap/Makefile
+*.py[cod]
+
+# Logs and Temps
+*.log
+*.txt
+repro.yaml
+test.yaml
+prompt_test.yaml
+test_pipe.yaml
+file.yaml
+prompt
+*.bak
+*.out
+*.out2
 .boot

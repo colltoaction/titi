@@ -70,22 +70,21 @@ def construct_box(box) -> closed.Diagram:
     anchor_name = getattr(box, 'anchor_name', None)
 
     # 1. Handle Titi Special Case
-    if kind == "Titi" or tag == "titi" or tag == "titi/script":
+    if kind == "Titi" or tag == "titi":
         # Initial inside is the whole nested structure
         inside = computer.yaml.construct_functor(nested)
         
-        if tag == "titi/script":
-            # Extract 'steps' from the mapping children
-            children = getattr(box, 'children', [])
-            for pair in children:
-                # pair is a K >> V diagram
-                if hasattr(pair, 'boxes') and len(pair.boxes) >= 2:
-                    k_box, v_box = pair.boxes[0], pair.boxes[1]
-                    k_val = getattr(k_box, 'value', None) or getattr(k_box, 'name', '')
-                    if k_val == "steps":
-                         # Found steps! Re-assign inside to be JUST the steps
-                         inside = computer.yaml.construct_functor(v_box)
-                         break
+        # If it's a mapping, we might want to extract specific fields like 'steps'
+        children = getattr(box, 'children', [])
+        for pair in children:
+            # pair is a K >> V diagram
+            if hasattr(pair, 'boxes') and len(pair.boxes) >= 2:
+                k_box, v_box = pair.boxes[0], pair.boxes[1]
+                k_val = getattr(k_box, 'value', None) or getattr(k_box, 'name', '')
+                if k_val == "steps":
+                     # Found steps! Re-assign inside to be JUST the steps
+                     inside = computer.yaml.construct_functor(v_box)
+                     break
             
         start = Titi.read_stdin
         # Match inside domain

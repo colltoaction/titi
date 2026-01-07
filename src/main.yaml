@@ -1,0 +1,24 @@
+category: main
+name: Titi Local Environment
+objects:
+  - id: input
+    type: stream
+  - id: output
+    type: stream
+morphisms:
+  - id: parse
+    dom: input
+    cod: output
+    type: function
+  - id: evaluate
+    dom: output
+    cod: output
+    type: function
+nodes:
+  - !doc
+    header: "Titi Main Root"
+    children:
+      - !map
+        entry:
+          category: main
+          status: ready
