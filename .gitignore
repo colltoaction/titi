@@ -3,10 +3,10 @@ titi
 gen/
 /jtiti
 /boot_extract
-bin/yaml/parse
 bin/make
 bin/cc
 bin/titi
+bin/titi-sh
 bnf_boot
 
 # Intermediate C files
