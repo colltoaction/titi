@@ -1,0 +1,55 @@
+; Simplified ELF64 Grammar
+
+elf_file ::= elf_header program_headers section_headers data_sections
+
+elf_header ::= 
+    magic_number       ; 0x7F 'E' 'L' 'F'
+    class              ; 2 for 64-bit
+    endianness         ; 1 little, 2 big
+    version            ; 1
+    os_abi             ; 0 System V
+    abi_version
+    pad                ; 7 bytes
+    type               ; 2 executable
+    machine            ; 0x3E x86-64
+    version_original   ; 1
+    entry_point        ; 8 bytes
+    ph_offset          ; 8 bytes
+    sh_offset          ; 8 bytes
+    flags              ; 4 bytes
+    header_size        ; 2 bytes
+    ph_entry_size      ; 2 bytes
+    ph_count           ; 2 bytes
+    sh_entry_size      ; 2 bytes
+    sh_count           ; 2 bytes
+    sh_str_index       ; 2 bytes
+
+program_headers ::= program_header*
+
+program_header ::=
+    type               ; 4 bytes (1 load)
+    flags              ; 4 bytes (R/W/X)
+    offset             ; 8 bytes
+    vaddr              ; 8 bytes
+    paddr              ; 8 bytes
+    filesz             ; 8 bytes
+    memsz              ; 8 bytes
+    align              ; 8 bytes
+
+section_headers ::= section_header*
+
+section_header ::=
+    name_idx           ; 4 bytes
+    type               ; 4 bytes
+    flags              ; 8 bytes
+    addr               ; 8 bytes
+    offset             ; 8 bytes
+    size               ; 8 bytes
+    link               ; 4 bytes
+    info               ; 4 bytes
+    addralign          ; 8 bytes
+    entsize            ; 8 bytes
+
+data_sections ::= byte_sequence
+byte_sequence ::= byte*
+byte ::= HEX_BYTE
