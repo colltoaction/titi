@@ -1,0 +1,39 @@
+; Simplified x86_64 ISA Grammar in BNF-like syntax
+
+instruction_set ::= instruction*
+
+instruction ::= label? prefix? opcode operands? newline
+
+label ::= IDENTIFIER ":"
+
+prefix ::= "LOCK" | "REP" | "REPE" | "REPNE"
+
+opcode ::= mnemonic
+
+mnemonic ::= "MOV" | "ADD" | "SUB" | "MUL" | "DIV" | "AND" | "OR" | "XOR" 
+           | "PUSH" | "POP" | "CALL" | "RET" | "JMP" | "JE" | "JNE" | "JG" | "JL" 
+           | "CMP" | "TEST" | "LEA" | "MOVZX" | "MOVSX" | "SYSCALL" | "INT"
+
+operands ::= operand ("," operand)*
+
+operand ::= register | memory | immediate
+
+register ::= "RAX" | "RBX" | "RCX" | "RDX" | "RSI" | "RDI" | "RBP" | "RSP"
+           | "R8" | "R9" | "R10" | "R11" | "R12" | "R13" | "R14" | "R15"
+           | "EAX" | "EBX" | "ECX" | "EDX" | "ESI" | "EDI" | "EBP" | "ESP"
+           | "AX" | "BX" | "CX" | "DX" | "SI" | "DI" | "BP" | "SP"
+           | "AL" | "BL" | "CL" | "DL" | "SIL" | "DIL" | "BPL" | "SPL"
+
+memory ::= "[" address_expr "]"
+
+address_expr ::= base_reg ( "+" index_reg ("*" scale)? )? ( "+" displacement )?
+               | displacement
+
+base_reg ::= register
+index_reg ::= register
+scale ::= "1" | "2" | "4" | "8"
+displacement ::= NUMBER | IDENTIFIER
+
+immediate ::= NUMBER | STRING
+
+newline ::= "\n"

@@ -1,0 +1,7 @@
+<syntax>         ::= <rule> | <rule> <syntax>
+<rule>           ::= "<" <rule-name> ">" "::=" <expression>
+<expression>     ::= <list> | <list> "|" <expression>
+<list>           ::= <term> | <term> <list>
+<term>           ::= <literal> | "<" <rule-name> ">"
+<literal>        ::= "STRING" | "NAME"
+<rule-name>      ::= "NAME"
