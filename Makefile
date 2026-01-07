@@ -1,7 +1,6 @@
 include mk/config.mk
 
 # Primary targets
-# Primary targets
 all: stage2
 
 include mk/rules.mk

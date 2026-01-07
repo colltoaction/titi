@@ -1,0 +1,18 @@
+; Titi Supercompilation Grammar
+; Formal definition of morphological specialization and partial evaluation.
+; Principles:
+; 1. Specialization is a morphism from a general program to a specific one.
+; 2. Context is a tensor product of knowns.
+
+supercompilation_system ::= specialization+
+
+specialization ::= "specialize" morphism "with" context "->" morphism
+
+context ::= tensor_obj | primitive_obj
+
+; Symbolic execution rules
+symbolic_rule ::= morphism "=>" morphism
+
+; Equality and Reduction
+equivalence ::= morphism "==" morphism
+reduction   ::= morphism "-->" morphism

@@ -25,7 +25,7 @@ int m_token_cmd(const char* text) {
 
 int m_token_word(const char* text) {
     m_lval.str = u_dup(text);
-    return M_VAR;
+    return M_WORD;
 }
 
 int m_token_newline() { return M_NEWLINE; }

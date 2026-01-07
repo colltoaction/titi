@@ -405,8 +405,9 @@ bool fa_match_exec(Fragment frag, Continuation *cont, char **input, bool skip_sp
                 }
             }
         } else if (t->type == TRANS_ACTION) {
+            // Call action BEFORE matching the rest to be immediate
+            call_action(t->rule_name);
             if (fa_match_exec((Fragment){t->target, frag.end}, cont, &p, skip_spaces)) {
-                call_action(t->rule_name);
                 *input = p;
                 return true;
             }
@@ -424,8 +425,8 @@ bool fa_match_exec(Fragment frag, Continuation *cont, char **input, bool skip_sp
                         if (fa_match_exec(rules[i].nfa, NULL, &rule_p, false)) {
                             // Capture
                             int len = rule_p - start_p;
-                            // Exclude trailing non-printable/whitespace from tokens
-                            while (len > 0 && (start_p[len-1] == '\r' || start_p[len-1] == '\n')) {
+                            // Strict clip: remove ALL trailing space/control chars
+                            while (len > 0 && !isgraph(start_p[len-1])) {
                                 len--;
                             }
                             if (len > 0) {
@@ -681,9 +682,6 @@ int main(int argc, char **argv) {
     if (argc < 2) return 1;
     fa_init(&ctx);
     
-    printf("# Registry dump at start (%d actions):\n", action_count);
-    for (int i=0; i<action_count; i++) printf("#  [%d] %s\n", i, registry[i].name);
-
     // Register actions for bootstrap sequence (match YAML run keys)
     register_action("init", act_fa_init);
     register_action("load", act_load_meta_grammar);
