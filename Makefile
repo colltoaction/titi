@@ -5,7 +5,8 @@ YACC = bison
 BOOT_EXTRACT = ./boot_extract
 GEN = gen
 CFLAGS = -Wall -Wextra -Werror -pedantic -std=c11 -D_POSIX_C_SOURCE=200809L \
-         -I. -I./src/core -I./src/yaml -I./src/json -I./src/lisp -I./src/make -I./$(GEN)
+         -I. -I./src -I./src/core -I./src/yaml -I./src/json -I./src/lisp -I./src/make -I./$(GEN)
+
 
 # Primary targets
 all: $(TITI)
@@ -72,12 +73,13 @@ $(GEN)/parser_m.c $(GEN)/parser_m.h: src/make/make.y $(GEN)/node.h | $(GEN)
 	$(YACC) -d $< -o $(GEN)/parser_m.c --defines=$(GEN)/parser_m.h
 
 # Main Binary
-SRCS = src/core/node.c src/core/main.c \
-       src/yaml/y_util.c src/json/j_util.c src/lisp/l_util.c src/make/m_util.c \
+SRCS = src/util.c src/core/node.c src/core/main.c \
+       src/yaml/y_util.c src/make/m_util.c \
        $(GEN)/lexer_y.c $(GEN)/parser_y.c \
        $(GEN)/lexer_j.c $(GEN)/parser_j.c \
        $(GEN)/lexer_l.c $(GEN)/parser_l.c \
        $(GEN)/lexer_m.c $(GEN)/parser_m.c
+
 
 $(TITI): $(SRCS) $(GEN)/node.h $(GEN)/node.c
 	$(CC) $(CFLAGS) -DPROJECT_NAME=\"$(TITI)\" $(SRCS) -lfl -o $(TITI)
@@ -88,6 +90,17 @@ test-circular: $(TITI)
 	./$(TITI) < node.yaml.out > node.yaml.out2
 	diff node.yaml.out node.yaml.out2
 	@echo "Circular test PASSED!"
+
+# YAML Test Suite
+tests/yaml-test-suite/data: .gitmodules
+	git submodule update --init --recursive tests/yaml-test-suite
+	$(MAKE) -C tests/yaml-test-suite data
+
+yaml-test-suite: $(TITI) tests/yaml-test-suite/data
+	@./scripts/yaml-test-suite.sh ./$(TITI) tests/yaml-test-suite/data
+
+
+
 
 # Utilities
 clean:
@@ -101,4 +114,4 @@ deep-clean: clean
 	rm -f repro.yaml test.yaml prompt_test.yaml test_pipe.yaml file.yaml prompt
 	rm -rf lib/computer/__pycache__ lib/computer/yaml/__pycache__ lib/computer/x/__pycache__
 
-.PHONY: all clean deep-clean test-circular
+.PHONY: all clean deep-clean test-circular yaml-test-suite
