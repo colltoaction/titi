@@ -17,6 +17,7 @@ extern int y_token_queue[1024], y_q_head, y_q_tail;
 extern int y_cur_col;
 extern int next_tok;
 extern int y_expect_indent;
+extern int y_last_was_complex;
 
 void y_enqueue(int t);
 int y_dequeue();

@@ -5,6 +5,7 @@ int y_token_queue[1024], y_q_head = 0, y_q_tail = 0;
 int y_cur_col = 0;
 int next_tok = -1;
 int y_expect_indent = 0;
+int y_last_was_complex = 0;
 
 void y_enqueue(int t) { if (y_q_tail < 1024) y_token_queue[y_q_tail++] = t; }
 int y_dequeue() { return (y_q_head < y_q_tail) ? y_token_queue[y_q_head++] : 0; }

@@ -10,6 +10,7 @@
 
 // Parser declarations
 extern int y_parse();
+extern int y_debug;
 extern void *y__scan_string(const char *);
 extern int y_lex_destroy();
 
@@ -58,6 +59,7 @@ int run_parsers(const char *input) {
 
 
 int main(int argc, char **argv) {
+    y_debug = 1;
     int ast_mode = 0;
     int event_mode = 0;
     char *filename = NULL;
