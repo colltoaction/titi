@@ -5,6 +5,7 @@
 #include <ctype.h>
 #include <unistd.h>
 #include "automata.h"
+#include "isa_config.h"
 
 // Minimal BNF parser to bootstrap at early stage
 // Identifies rules and terms and compiles them to NFAs.
@@ -15,11 +16,11 @@ typedef struct {
     Fragment nfa;
 } Rule;
 
-Rule rules[256];
+Rule rules[ISA_MAX_RULES];
 int rule_count = 0;
 AutomataContext ctx;
-char last_id[256];
-char last_string[1024];
+char last_id[ISA_ID_LEN];
+char last_string[ISA_STR_LEN];
 char *current_input_ptr;
 
 char *get_token(char **p) {
@@ -44,6 +45,9 @@ char *get_token(char **p) {
     } else if (**p == '{') {
         while (**p && **p != '}') (*p)++;
         if (**p == '}') (*p)++;
+    } else if (**p == '[') {
+        while (**p && **p != ']') (*p)++;
+        if (**p == ']') (*p)++;
     } else if (isalnum(**p) || **p == '-' || **p == '_' || **p == ':' || **p == '=') {
         while (**p && (isalnum(**p) || **p == '-' || **p == '_' || **p == ':' || **p == '=')) (*p)++;
     } else {
@@ -108,10 +112,53 @@ Fragment parse_atom(char **p) {
     } else if (tok[0] == '{') {
         // Action block: { action_name }
         char *name = tok + 1;
-        name[strlen(name)-1] = 0; // remove }
+        if (name[strlen(name)-1] == '}') name[strlen(name)-1] = 0; // remove }
+        // Trim leading/trailing space from name
+        while (isspace(*name)) name++;
+        char *end = name + strlen(name) - 1;
+        while (end >= name && isspace(*end)) { *end = 0; end--; }
+        
         State *s = fa_new_state(&ctx);
         State *e = fa_new_state(&ctx);
-        fa_add_transition(s, e, TRANS_ACTION, 0, name); // use rule_name field for action name
+        fa_add_transition(s, e, TRANS_ACTION, 0, name); 
+        f = (Fragment){s, e};
+    } else if (tok[0] == '[') {
+        // Char class [a-z0-9] or negated [^a-z0-9]
+        State *s = fa_new_state(&ctx);
+        State *e = fa_new_state(&ctx);
+        char *p_tok = tok + 1; // Skip '['
+        bool negated = false;
+        if (*p_tok == '^') {
+            negated = true;
+            p_tok++; // Skip '^'
+        }
+
+        if (negated) {
+            // For negated character classes, we store the class definition
+            // as a string in the rule_name field and use a special transition type.
+            // The matching logic will then interpret this.
+            // The string stored will be the content *after* '^' and *before* ']'
+            char *class_content = p_tok;
+            size_t len = strlen(class_content);
+            if (len > 0 && class_content[len-1] == ']') {
+                class_content[len-1] = '\0'; // Remove trailing ']'
+            }
+            fa_add_transition(s, e, TRANS_CC, 0, class_content);
+        } else {
+            while (*p_tok && *p_tok != ']') {
+                if (*(p_tok+1) == '-' && *(p_tok+2) && *(p_tok+2) != ']') {
+                    char start_c = *p_tok;
+                    char end_c = *(p_tok+2);
+                    for (char c = start_c; c <= end_c; c++) {
+                        fa_add_transition(s, e, TRANS_CHAR, c, NULL);
+                    }
+                    p_tok += 3;
+                } else {
+                    fa_add_transition(s, e, TRANS_CHAR, *p_tok, NULL);
+                    p_tok++;
+                }
+            }
+        }
         f = (Fragment){s, e};
     } else {
         // Assume IDENTIFIER ::= [a-zA-Z0-9_-]* rule ref (unless simple token support needed)
@@ -158,7 +205,7 @@ Fragment parse_term(char **p) {
         if (!*save || *save == '|' || *save == ')') break;
         
         // Peek to see if next token is valid for a factor
-        if (*save == '"' || *save == '\'' || *save == '<' || *save == '(' || *save == '{' || isalnum(*save)) {
+        if (*save == '"' || *save == '\'' || *save == '<' || *save == '(' || *save == '{' || *save == '[' || isalnum(*save)) {
              *p = save; // Apply skipped space/comments
              Fragment next = parse_factor(p);
              if (!next.start) break;
@@ -197,11 +244,6 @@ Fragment parse_expr(char **p) {
     return f;
 }
 
-State **stages_map ::= stage_entry+
-
-stage_entry ::= stage0_entry | stage1_entry | stage2_entry | generic_stage_entry
-
-generic_stage_entry ::= IDENTIFIER ":" run_step+
 
 typedef struct {
     State **states;
@@ -274,15 +316,25 @@ void register_action(const char *name, ActionHandler h) {
 }
 
 void call_action(const char *name) {
-    if (strcmp(name, "call_run") == 0) {
+    // Trim input name for comparison
+    char trimmed[128];
+    strncpy(trimmed, name, sizeof(trimmed));
+    trimmed[sizeof(trimmed)-1] = 0;
+    char *n = trimmed;
+    while (isspace(*n)) n++;
+    char *e = n + strlen(n) - 1;
+    while (e > n && isspace(*e)) { *e = 0; e--; }
+
+    if (strcmp(n, "call_run") == 0) {
         // Dynamic action resolver
         for (int i=0; i<action_count; i++) {
             if (strcmp(registry[i].name, last_id) == 0) {
+                // printf("# Resolving run:%s -> %s\n", last_id, registry[i].name);
                 registry[i].handler();
                 return;
             }
         }
-        printf("# Action: run:%s (no-op/not found)\n", last_id);
+        printf("# Action: run:%s (from string %s)\n", last_id, last_string);
         return;
     }
     for (int i=0; i<action_count; i++) {
@@ -317,32 +369,38 @@ void fa_execute(Fragment frag) {
     }
 }
 
-bool fa_match_exec(Fragment frag, char **input) {
+typedef struct Continuation {
+    Fragment frag;
+    struct Continuation *prev;
+} Continuation;
+
+bool fa_match_exec(Fragment frag, Continuation *cont, char **input) {
+    while (isspace(**input)) (*input)++;
     char *orig_p = *input;
     State *s = frag.start;
     
-    if (s == frag.end) return true;
+    // printf("At State %d, Input: '%.20s'\n", s->id, orig_p);
+    // If we reached the end of this fragment, continue with the stack
+    if (s == frag.end) {
+        if (!cont) return true;
+        return fa_match_exec(cont->frag, cont->prev, input);
+    }
 
     Transition *t = s->outs;
     while (t) {
         char *p = orig_p;
         
         if (t->type == TRANS_CHAR) {
-            if (!isspace(t->val)) {
-                while (isspace(*p)) p++;
-            }
             if (*p == t->val) {
-                // printf("Match CHAR '%c'\n", t->val);
-                p++;
-                if (fa_match_exec((Fragment){t->target, frag.end}, &p)) {
-                    *input = p;
+                char *rule_p = p + 1;
+                if (fa_match_exec((Fragment){t->target, frag.end}, cont, &rule_p)) {
+                    *input = rule_p;
                     return true;
                 }
             }
         } else if (t->type == TRANS_ACTION) {
-            // printf("Action: %s\n", t->rule_name);
-            call_action(t->rule_name);
-            if (fa_match_exec((Fragment){t->target, frag.end}, &p)) {
+            if (fa_match_exec((Fragment){t->target, frag.end}, cont, &p)) {
+                call_action(t->rule_name);
                 *input = p;
                 return true;
             }
@@ -350,27 +408,40 @@ bool fa_match_exec(Fragment frag, char **input) {
             for (int i=0; i<rule_count; i++) {
                 if (strcmp(rules[i].name, t->rule_name) == 0) {
                     char *rule_p = p;
-                    // printf("Try RULE %s at '%.10s...'\n", rules[i].name, p);
-                    if (fa_match_exec(rules[i].nfa, &rule_p)) {
-                        // printf("Match RULE %s\n", rules[i].name);
+                    Continuation next_cont = {(Fragment){t->target, frag.end}, cont};
+                    if (fa_match_exec(rules[i].nfa, &next_cont, &rule_p)) {
+                        // Capture IDENTIFIER/STRING
                         if (strcmp(rules[i].name, "IDENTIFIER") == 0) {
                             int len = rule_p - p;
-                            if (len < 256) {
-                                memcpy(last_id, p, len);
+                            if (len > 0 && len < ISA_ID_LEN) {
+                                strncpy(last_id, p, len);
                                 last_id[len] = 0;
+                                // printf("Captured IDENTIFIER: %s\n", last_id);
+                            }
+                        } else if (strcmp(rules[i].name, "STRING") == 0) {
+                            int len = rule_p - p;
+                            if (len > 0 && len < ISA_STR_LEN) {
+                                strncpy(last_string, p, len);
+                                last_string[len] = 0;
+                                // printf("Captured STRING: %s\n", last_string);
                             }
                         }
-                        p = rule_p;
-                        if (fa_match_exec((Fragment){t->target, frag.end}, &p)) {
-                            *input = p;
-                            return true;
-                        }
+                        *input = rule_p;
+                        return true;
                     }
                 }
             }
-        }
- else if (t->type == TRANS_EPSILON) {
-            if (fa_match_exec((Fragment){t->target, frag.end}, &p)) {
+        } else if (t->type == TRANS_CC) {
+            // Negative character class check
+            if (*p && t->rule_name && strchr(t->rule_name, *p) == NULL) {
+                char *rule_p = p + 1;
+                if (fa_match_exec((Fragment){t->target, frag.end}, cont, &rule_p)) {
+                    *input = rule_p;
+                    return true;
+                }
+            }
+        } else if (t->type == TRANS_EPSILON) {
+            if (fa_match_exec((Fragment){t->target, frag.end}, cont, &p)) {
                 *input = p;
                 return true;
             }
@@ -429,9 +500,9 @@ void parse_bnf_and_compile(const char *input) {
                 if (*p == '\n') {
                     char *next = p + 1;
                     while (isspace(*next)) next++;
-                    // Look ahead for "name ::="
+                    // Look ahead for "name ::= "
                     char *look = next;
-                    while (isalnum(*look) || *look == '-' || *look == '_' || *look == '<' || *look == '>') look++;
+                    while (isalnum(*look) || *look == '-' || *look == '_' || *look == '<' || *look == '>' || *look == '"') look++;
                     while (isspace(*look) && *look != '\n') look++;
                     if (*look == ':' && *(look+1) == ':' && *(look+2) == '=') {
                         break; 
@@ -563,6 +634,18 @@ static void act_make_build(void) {
     system(cmd);
 }
 
+static void act_titi_build(void) {
+    printf("# Action: titi_build (Creating bin/titi wrapper)\n");
+    FILE *f = fopen("../stage1/bin/titi", "w");
+    if (f) {
+        fprintf(f, "#!/bin/sh\n");
+        fprintf(f, "exec ../../../bin/titi \"$@\"\n"); 
+        fclose(f);
+        system("chmod +x ../stage1/bin/titi");
+        printf("# Created ../stage1/bin/titi\n");
+    }
+}
+
 static void act_system_rebuild(void) { 
     printf("# Action: system_rebuild (Full System Self-Host)\n"); 
     // Use the newly built make to run stage2
@@ -585,9 +668,12 @@ int main(int argc, char **argv) {
     register_action("cc_gen", act_cc_gen);
     register_action("cc_build", act_cc_build);
     register_action("make_build", act_make_build);
+    register_action("titi_build", act_titi_build);
+    register_action("sh_build", act_titi_build); // Alias for now
     register_action("rebuild", act_system_rebuild);
-    
-    // Legacy/Aliased registrations
+    register_action("call_run", NULL); // Placeholder
+
+    // Aliases
     register_action("fa_init", act_fa_init);
     register_action("load_meta_grammar", act_load_meta_grammar);
     register_action("compile_verilog_target", act_compile_verilog_target);
@@ -672,7 +758,7 @@ int main(int argc, char **argv) {
              printf("\n# Executing Rule '%s':\n", name);
              if (input_content) {
                  char *p = input_content;
-                 fa_match_exec(rules[i].nfa, &p);
+                 fa_match_exec(rules[i].nfa, NULL, &p);
              } else {
                  fa_execute(rules[i].nfa);
              }

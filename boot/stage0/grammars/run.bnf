@@ -1,52 +1,55 @@
 ; The Run Language Grammar - System Bootstrap
-; "Programs as Diagrams" - The grammar IS the program.
-; Defines the categorical morphisms for the Monoidal Computer using YAML syntax
+; Principles:
+; 1. Key-value pairs (mappings) are categorical tensors (parallelism)
+; 2. Sequences (lists) are paths of composition (sequence)
+; 3. Aliases and anchors are symmetries
+; 4. Symmetries include swap, copy, merge, and trace.
 
 bootstrap_sequence ::= yaml_stream
 
 yaml_stream ::= header payload
 
 ; Header
-header ::= "name" ":" "\"titi_boot\""
+header ::= "name" ":" STRING
 
 ; Payload
 payload ::= "boot" ":" morphism
 
-; Categories & Monoids (Collaborative Rules)
-morphism ::= id_morphism | compose_morphism | monoidal_morphism | stages_map
+; Categories & Monoids (The Unified Morphism)
+morphism ::= tensor_morphism | path_morphism | symmetry_morphism | atom_morphism
 
-id_morphism      ::= "tag" ":" "\"id\"" "dom" ":" object "cod" ":" object
-compose_morphism ::= "tag" ":" "\"compose\"" "first" ":" morphism "second" ":" morphism
+; 1. Key-value pairs are categorical tensors
+tensor_morphism ::= IDENTIFIER ":" morphism (newline morphism)*
 
-monoidal_morphism ::= tensor_mor | swap | copy | merge
+; 2. Sequences are paths of composition
+path_morphism ::= "-" morphism (newline? "-" morphism)*
 
-tensor_mor ::= "tag" ":" "\"tensor\"" "left" ":" morphism "right" ":" morphism
-swap       ::= "tag" ":" "\"swap\"" "left" ":" object "right" ":" object
-copy       ::= "tag" ":" "\"copy\"" "obj" ":" object
-merge      ::= "tag" ":" "\"merge\"" "obj" ":" object
+; 3. Symmetries (including traced)
+symmetry_morphism ::= anchor | alias | swap | copy | merge | trace
+
+anchor ::= "&" IDENTIFIER morphism
+alias  ::= "*" IDENTIFIER
+
+swap  ::= "tag" ":" "\"swap\"" "left" ":" object "right" ":" object
+copy  ::= "tag" ":" "\"copy\"" "obj" ":" object
+merge ::= "tag" ":" "\"merge\"" "obj" ":" object
+trace ::= "tag" ":" "\"trace\"" "obj" ":" object "mor" ":" morphism
+
+; Basic units
+atom_morphism ::= "run" ":" IDENTIFIER { call_run } | id_morphism | stages_map
+
+id_morphism ::= "tag" ":" "\"id\"" "dom" ":" object "cod" ":" object
+
+stages_map ::= stage0_entry | stage1_entry | stage2_entry
+
+stage0_entry ::= "stage0" ":" morphism
+stage1_entry ::= "stage1" ":" morphism
+stage2_entry ::= "stage2" ":" morphism
 
 object ::= primitive_obj | tensor_obj | unit_obj
 primitive_obj ::= STRING
 tensor_obj    ::= "tag" ":" "\"tensor\"" "[" object "," object "]"
 unit_obj      ::= "tag" ":" "\"unit\"" "I"
 
-; Stage 0: Hardware Bootstrap (FPGA)
-stage0_entry ::= "stage0" ":" stage0_seq
-stage0_seq ::= run_step+
-
-; Stage 1: Software Bootstrap (C & Make)
-stage1_entry ::= "stage1" ":" stage1_seq
-stage1_seq ::= run_step+
-
-; Stage 2: System Self-Hosting
-stage2_entry ::= "stage2" ":" stage2_seq
-stage2_seq ::= run_step+
-
-; Stages mapping to generic run steps
-; These are now handled within the entry rules or sequences
-
-; The Run Function - Grammatical representation of a YAML list item
-run_step ::= "-" "run" ":" IDENTIFIER { call_run }
-
-IDENTIFIER ::= [a-zA-Z0-9_]*
-STRING ::= '"' [a-zA-Z0-9_]* '"'
+IDENTIFIER ::= [a-zA-Z0-9_-]+
+STRING ::= '"' [^"]+ '"' | "'" [^']+ "'"

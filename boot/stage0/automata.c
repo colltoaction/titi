@@ -30,6 +30,7 @@ void fa_add_transition(State *from, State *to, TransType type, char val, char *r
     if (rule_name) t->rule_name = strdup(rule_name);
     t->target = to;
     
+    // printf("FA: %d --(%d)--> %d [%s]\n", from->id, type, to->id, rule_name ? rule_name : "");
     // Append to list
     if (!from->outs) {
         from->outs = t;

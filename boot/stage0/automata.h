@@ -7,7 +7,8 @@ typedef enum {
     TRANS_CHAR,
     TRANS_EPSILON,
     TRANS_RULE,
-    TRANS_ACTION
+    TRANS_ACTION,
+    TRANS_CC
 } TransType;
 
 typedef struct State State;

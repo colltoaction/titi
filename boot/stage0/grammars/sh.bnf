@@ -1,0 +1,28 @@
+; Titi POSIX Shell Grammar (Skeleton)
+; Principles:
+; 1. Pipelines are categorical compositions
+; 2. Lists are paths
+; 3. Redirects are monoidal morphisms
+
+sh_program ::= compound_list
+
+compound_list ::= term (separator term)* separator?
+
+term ::= pipeline (separator_op term)?
+
+pipeline ::= command ('|' command)*
+
+command ::= simple_command | compound_command
+
+simple_command ::= cmd_word (cmd_suffix)?
+
+cmd_word ::= IDENTIFIER
+cmd_suffix ::= (IDENTIFIER | redirect)+
+
+redirect ::= '<' IDENTIFIER | '>' IDENTIFIER
+
+separator_op ::= '&' | ';'
+separator ::= newline | separator_op
+
+IDENTIFIER ::= [a-zA-Z0-9./_\-]+
+newline ::= "\n"
