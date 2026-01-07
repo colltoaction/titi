@@ -11,7 +11,7 @@ extern Y_STYPE y_lval;
 
 #define YY_DECL int real_y_lex(void)
 #define YY_USER_INIT { BEGIN(BOL); }
-#define y_pushback_all() yyless(0)
+#define y_pushback_all() do { y_cur_col -= yyleng; yyless(0); } while(0)
 %}
 
 %option noyywrap yylineno prefix="y_" noinput nounput reject
@@ -74,9 +74,5 @@ SEP         [ \t\n\r,\[\]\{\}]
 .                             return yytext[0];
 <<EOF>>                       y_handle_eof()
 
-[ \t]+                        /* whitespace */
-.                             return yytext[0];
-<<EOF>>                       y_handle_eof()
 %%
 #undef yylex
-
