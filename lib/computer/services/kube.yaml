@@ -1,0 +1,27 @@
+# lib/computer/services/kube.yaml
+name: kube
+description: "Kubernetes orchestration service"
+
+apply: &apply
+  !box
+    name: kube_apply
+    type: [YAML, !ty]
+    desc: "Apply a YAML manifest to the cluster"
+
+delete: &delete
+  !box
+    name: kube_delete
+    type: [YAML, !ty]
+    desc: "Delete a resource from the cluster"
+
+get: &get
+  !box
+    name: kube_get
+    type: [Scalar, YAML]
+    desc: "Get a resource by name/kind"
+
+logs: &logs
+  !box
+    name: kube_logs
+    type: [Scalar, Scalar]
+    desc: "Get logs from a pod"

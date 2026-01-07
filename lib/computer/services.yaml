@@ -61,3 +61,4 @@ __all__:
   - read_stdin
   - printer
   - cat
+  - kube
