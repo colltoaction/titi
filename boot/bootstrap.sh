@@ -4,7 +4,7 @@
 set -e
 
 echo "# Bootstrapping titi..."
-mkdir -p bootstrap/src bootstrap/bin
+mkdir -p boot/src boot/bin
 
 # 1. Create prompt file if missing
 if [ ! -f prompt ]; then
@@ -23,7 +23,7 @@ if command -v cc >/dev/null 2>&1; then
     echo "# Found C compiler. attempting C bootstrap..."
 
     # Extract C sources
-    cat <<'CEOF' > bootstrap/src/titi.h
+    cat <<'CEOF' > boot/src/titi.h
 #ifndef TITI_H
 #define TITI_H
 #include <stdio.h>
@@ -52,7 +52,7 @@ char* load_prompt_file(const char *filename);
 #endif
 CEOF
 
-    cat <<'CEOF' > bootstrap/src/titi.c
+    cat <<'CEOF' > boot/src/titi.c
 #include "titi.h"
 Node* nnew(int type) { Node *n = calloc(1, sizeof(Node)); n->type = type; return n; }
 Node* nscalar(char *v) { Node *n = nnew(N_SCALAR); n->value = v; return n; }
@@ -119,7 +119,7 @@ char* nlscalar(char *s1, char *s2) { char *r = malloc(strlen(s1)+strlen(s2)+2); 
 char* load_prompt_file(const char *filename) { FILE *f = fopen(filename, "r"); if (!f) return NULL; fseek(f, 0, SEEK_END); long size = ftell(f); fseek(f, 0, SEEK_SET); char *c = malloc(size + 1); if (!c) { fclose(f); return NULL; } fread(c, 1, size, f); c[size] = '\0'; fclose(f); return c; }
 CEOF
 
-    cat <<'CEOF' > bootstrap/src/boot.c
+    cat <<'CEOF' > boot/src/boot.c
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -275,13 +275,13 @@ int main(int argc, char **argv) {
 }
 CEOF
 
-    cc bootstrap/src/boot.c bootstrap/src/titi.c -o bootstrap/bin/titi
+    cc boot/src/boot.c boot/src/titi.c -o boot/bin/titi
     echo "# C bootstrap successful."
 
 elif command -v python3 >/dev/null 2>&1; then
     echo "# C compiler not found. attempting Python bootstrap..."
 
-cat <<'PYTHONEOF' > bootstrap/bin/titi
+cat <<'PYTHONEOF' > boot/bin/titi
 #!/usr/bin/env python3
 import sys
 import argparse
@@ -366,7 +366,7 @@ def main():
     return 0
 if __name__ == "__main__": sys.exit(main())
 PYTHONEOF
-    chmod +x bootstrap/bin/titi
+    chmod +x boot/bin/titi
     echo "# Python bootstrap successful."
 
 else
@@ -382,22 +382,22 @@ if [ "$1" = "--socket" ]; then
     echo "# Starting Titi in Socket IO Mode (port 8080)..."
     if command -v nc >/dev/null 2>&1; then
         rm -f /tmp/titi.fifo; mkfifo /tmp/titi.fifo
-        cat /tmp/titi.fifo | ./bootstrap/bin/titi | nc -l 8080 > /tmp/titi.fifo
+        cat /tmp/titi.fifo | ./boot/bin/titi | nc -l 8080 > /tmp/titi.fifo
     else
         echo "Error: nc (netcat) not found."
         exit 1
     fi
 elif [ "$1" = "--boot" ]; then
    if command -v make >/dev/null 2>&1; then
-       echo "titi: bootstrap/bin/titi" > bootstrap/Makefile
-       echo "	@echo 'Bootstrap ready'" >> bootstrap/Makefile
-       echo "boot: titi" >> bootstrap/Makefile
-       echo "	./bootstrap/bin/titi --boot" >> bootstrap/Makefile
-       make -f bootstrap/Makefile boot
+       echo "titi: boot/bin/titi" > boot/boot.makefile
+       echo "	@echo 'Bootstrap ready'" >> boot/boot.makefile
+       echo "boot: titi" >> boot/boot.makefile
+       echo "	./boot/bin/titi --boot" >> boot/boot.makefile
+       make -f boot/boot.makefile boot
    else
-       ./bootstrap/bin/titi --boot
+       ./boot/bin/titi --boot
    fi
 else
     echo "# Starting Titi REPL (Ctrl+D to submit)..."
-    ./bootstrap/bin/titi
+    ./boot/bin/titi
 fi
