@@ -1,3 +1,4 @@
+#define _POSIX_C_SOURCE 200809L
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -18,7 +19,14 @@ int rule_count = 0;
 AutomataContext ctx;
 
 char *get_token(char **p) {
-    while (isspace(**p)) (*p)++;
+    while (1) {
+        while (isspace(**p)) (*p)++;
+        if (**p == ';') {
+            while (**p && **p != '\n') (*p)++;
+        } else {
+            break;
+        }
+    }
     if (!**p) return NULL;
     char *start = *p;
     if (**p == '<') {
@@ -29,6 +37,9 @@ char *get_token(char **p) {
         (*p)++;
         while (**p && **p != q) (*p)++;
         if (**p == q) (*p)++;
+    } else if (**p == '{') {
+        while (**p && **p != '}') (*p)++;
+        if (**p == '}') (*p)++;
     } else if (isalnum(**p) || **p == '-' || **p == '_' || **p == ':' || **p == '=') {
         while (**p && (isalnum(**p) || **p == '-' || **p == '_' || **p == ':' || **p == '=')) (*p)++;
     } else {
@@ -59,12 +70,25 @@ Fragment parse_atom(char **p) {
         char *s = tok + 1;
         s[strlen(s)-1] = 0; // remove quote
         if (*s) {
-            f = fa_from_char(&ctx, *s);
-            s++;
+            Fragment f_all = {NULL, NULL};
+            bool first = true;
             while (*s) {
-                f = fa_concat(&ctx, f, fa_from_char(&ctx, *s));
+                char c = *s;
+                if (c == '\\' && *(s+1) == 'x') {
+                    char hex[3] = {*(s+2), *(s+3), 0};
+                    c = (char)strtol(hex, NULL, 16);
+                    s += 3;
+                }
+                Fragment char_f = fa_from_char(&ctx, c);
+                if (first) {
+                    f_all = char_f;
+                    first = false;
+                } else {
+                    f_all = fa_concat(f_all, char_f);
+                }
                 s++;
             }
+            f = f_all;
         } else {
             // Empty string = epsilon
             State *s = fa_new_state(&ctx);
@@ -77,6 +101,14 @@ Fragment parse_atom(char **p) {
         f = parse_expr(p);
         char *close = get_token(p); // consume )
         if (close) free(close);
+    } else if (tok[0] == '{') {
+        // Action block: { action_name }
+        char *name = tok + 1;
+        name[strlen(name)-1] = 0; // remove }
+        State *s = fa_new_state(&ctx);
+        State *e = fa_new_state(&ctx);
+        fa_add_transition(s, e, TRANS_ACTION, 0, name); // use rule_name field for action name
+        f = (Fragment){s, e};
     } else {
         // Assume IDENTIFIER is a rule ref (unless simple token support needed)
          f = fa_from_rule(&ctx, tok);
@@ -111,14 +143,22 @@ Fragment parse_term(char **p) {
     
     while (1) {
         char *save = *p;
-        while (isspace(*save)) save++;
+        while (1) {
+            while (isspace(*save)) save++;
+            if (*save == ';') {
+                while (*save && *save != '\n') save++;
+            } else {
+                break;
+            }
+        }
         if (!*save || *save == '|' || *save == ')') break;
         
         // Peek to see if next token is valid for a factor
-        if (*save == '"' || *save == '\'' || *save == '<' || *save == '(' || isalnum(*save)) {
+        if (*save == '"' || *save == '\'' || *save == '<' || *save == '(' || *save == '{' || isalnum(*save)) {
+             *p = save; // Apply skipped space/comments
              Fragment next = parse_factor(p);
              if (!next.start) break;
-             f = fa_concat(&ctx, f, next);
+             f = fa_concat(f, next);
         } else {
             break;
         }
@@ -132,9 +172,16 @@ Fragment parse_expr(char **p) {
     
     while (1) {
         char *save = *p;
-        while (isspace(*save)) save++;
+        while (1) {
+            while (isspace(*save)) save++;
+            if (*save == ';') {
+                while (*save && *save != '\n') save++;
+            } else {
+                break;
+            }
+        }
         if (*save == '|') {
-            (*p) = save + 1; // consume |
+            *p = save + 1; // consume |
             Fragment next = parse_term(p);
             if (next.start) {
                 f = fa_union(&ctx, f, next);
@@ -146,6 +193,145 @@ Fragment parse_expr(char **p) {
     return f;
 }
 
+
+typedef struct {
+    State **states;
+    int count;
+    int capacity;
+} StateSet;
+
+void set_add(StateSet *set, State *s) {
+    for (int i=0; i<set->count; i++) if (set->states[i] == s) return;
+    if (set->count == set->capacity) {
+        set->capacity = set->capacity ? set->capacity * 2 : 16;
+        set->states = realloc(set->states, set->capacity * sizeof(State*));
+    }
+    set->states[set->count++] = s;
+}
+
+void epsilon_closure(StateSet *set) {
+    for (int i=0; i<set->count; i++) {
+        State *s = set->states[i];
+        for (Transition *t = s->outs; t; t = t->next) {
+            if (t->type == TRANS_EPSILON) set_add(set, t->target);
+        }
+    }
+}
+
+bool fa_match(Fragment frag, const char *input) {
+    StateSet current = {NULL, 0, 0};
+    set_add(&current, frag.start);
+    epsilon_closure(&current);
+    
+    const char *p = input;
+    while (*p) {
+        StateSet next = {NULL, 0, 0};
+        for (int i=0; i<current.count; i++) {
+            State *s = current.states[i];
+            for (Transition *t = s->outs; t; t = t->next) {
+                if (t->type == TRANS_CHAR && t->val == *p) {
+                    set_add(&next, t->target);
+                }
+            }
+        }
+        epsilon_closure(&next);
+        free(current.states);
+        current = next;
+        if (current.count == 0) return false;
+        p++;
+    }
+    
+    bool matched = false;
+    for (int i=0; i<current.count; i++) {
+        if (current.states[i] == frag.end) matched = true;
+    }
+    free(current.states);
+    return matched;
+}
+
+typedef void (*ActionHandler)(void);
+typedef struct {
+    char *name;
+    ActionHandler handler;
+} ActionEntry;
+
+ActionEntry registry[128];
+int action_count = 0;
+
+void register_action(const char *name, ActionHandler h) {
+    registry[action_count].name = strdup(name);
+    registry[action_count].handler = h;
+    action_count++;
+}
+
+void call_action(const char *name) {
+    for (int i=0; i<action_count; i++) {
+        // Strip spaces from name if any (heuristic)
+        char clean[128];
+        int j=0, k=0;
+        while (name[j]) {
+            if (!isspace(name[j])) clean[k++] = name[j];
+            j++;
+        }
+        clean[k] = 0;
+
+        if (strcmp(registry[i].name, clean) == 0) {
+            registry[i].handler();
+            return;
+        }
+    }
+    printf("# Warning: Action '%s' not found in registry\n", name);
+}
+
+void fa_execute(Fragment frag) {
+    State *s = frag.start;
+    while (s && s != frag.end) {
+        Transition *t = s->outs;
+        if (!t) break;
+        
+        if (t->type == TRANS_ACTION) {
+            call_action(t->rule_name);
+            s = t->target;
+        } else if (t->type == TRANS_RULE) {
+            for (int i=0; i<rule_count; i++) {
+                if (strcmp(rules[i].name, t->rule_name) == 0) {
+                    fa_execute(rules[i].nfa);
+                    break;
+                }
+            }
+            s = t->target;
+        } else {
+            s = t->target;
+        }
+    }
+}
+
+void fa_derive(Fragment frag) {
+    State *s = frag.start;
+    while (s && s != frag.end) {
+        // Simple deterministic derivation: take the first transition
+        Transition *t = s->outs;
+        if (!t) break;
+
+        if (t->type == TRANS_CHAR) {
+            putchar(t->val);
+            s = t->target;
+        } else if (t->type == TRANS_ACTION) {
+            call_action(t->rule_name);
+            s = t->target;
+        } else if (t->type == TRANS_RULE) {
+            for (int i=0; i<rule_count; i++) {
+                if (strcmp(rules[i].name, t->rule_name) == 0) {
+                    fa_derive(rules[i].nfa);
+                    break;
+                }
+            }
+            s = t->target;
+        } else {
+            s = t->target;
+        }
+    }
+}
 
 void parse_bnf_and_compile(const char *input) {
     char *p = (char *)input;
@@ -168,9 +354,12 @@ void parse_bnf_and_compile(const char *input) {
                 if (*p == '\n') {
                     char *next = p + 1;
                     while (isspace(*next)) next++;
-                    // Heuristic: next line starts with ID ::= or <ID> ::=
-                    if (isalnum(*next) || *next == '<') {
-                         break; 
+                    // Look ahead for "name ::="
+                    char *look = next;
+                    while (isalnum(*look) || *look == '-' || *look == '_' || *look == '<' || *look == '>') look++;
+                    while (isspace(*look) && *look != '\n') look++;
+                    if (*look == ':' && *(look+1) == ':' && *(look+2) == '=') {
+                        break; 
                     }
                 }
                 p++;
@@ -184,6 +373,7 @@ void parse_bnf_and_compile(const char *input) {
             rules[rule_count].expression = expr_str;
             
             // Compile
+            printf("# Compiling Rule '%s': [%s]\n", name, expr_str);
             char *sub_p = expr_str;
             rules[rule_count].nfa = parse_expr(&sub_p);
             
@@ -196,9 +386,38 @@ void parse_bnf_and_compile(const char *input) {
     }
 }
 
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+#include "automata.h"
+
+// Stub actions for ice40 boot sequence
+static void act_fa_init(void) { printf("# Action: fa_init (no-op)\n"); }
+static void act_load_meta_grammar(void) { printf("# Action: load_meta_grammar (compiling meta grammars)\n"); }
+static void act_compile_verilog_target(void) { printf("# Action: compile_verilog_target (compiling verilog)\n"); }
+static void act_generate_bitstream(void) { printf("# Action: generate_bitstream (running synthesis_boot)\n"); system("./boot/stage0/synthesis_boot"); }
+static void act_flash_fpga(void) { printf("# Action: flash_fpga (placeholder flash)\n"); }
+static void act_start_uart_session(void) { printf("# Action: start_uart_session (starting uart_term)\n"); system("./boot/stage0/uart_term"); }
+
 int main(int argc, char **argv) {
     if (argc < 2) return 1;
     fa_init(&ctx);
+    // Register actions for bootstrap sequence
+    register_action("fa_init", act_fa_init);
+    register_action("load_meta_grammar", act_load_meta_grammar);
+    register_action("compile_verilog_target", act_compile_verilog_target);
+    register_action("generate_bitstream", act_generate_bitstream);
+    register_action("flash_fpga", act_flash_fpga);
+    register_action("start_uart_session", act_start_uart_session);
+    // Also keep previous generic registration for any other actions
+    register_action("fa_new_context", act_fa_init);
+    register_action("parse_meta", act_load_meta_grammar);
+    register_action("compile_isa", act_compile_verilog_target);
+    register_action("synthesis_logic", act_generate_bitstream);
+    register_action("usb_spi_init", act_flash_fpga);
+    register_action("uart_init", act_start_uart_session);
+    register_action("uart_loop", act_start_uart_session);
 
     FILE *f = fopen(argv[1], "r");
     if (!f) return 1;
@@ -214,7 +433,41 @@ int main(int argc, char **argv) {
 
     printf("Parsed and Compiled %d rules into NFAs.\n", rule_count);
     for (int i = 0; i < rule_count; i++) {
-        printf("Rule: %-20s (NFA Start: %d, End: %d)\n", rules[i].name, rules[i].nfa.start->id, rules[i].nfa.end->id);
+        if (rules[i].nfa.start) {
+            printf("Rule: %-20s (NFA Start: %d, End: %d)\n", rules[i].name, rules[i].nfa.start->id, rules[i].nfa.end->id);
+        } else {
+            printf("Rule: %-20s (NFA: FAILED TO COMPILE)\n", rules[i].name);
+        }
+    }
+    // Test matching
+    printf("\n# Testing NFA Matcher:\n");
+    for (int i=0; i<rule_count; i++) {
+        if (strcmp(rules[i].name, "operator") == 0) {
+            const char *test = "+";
+            printf("Match 'operator' against '%s': %s\n", test, fa_match(rules[i].nfa, test) ? "YES" : "NO");
+            test = "*";
+            printf("Match 'operator' against '%s': %s\n", test, fa_match(rules[i].nfa, test) ? "YES" : "NO");
+             test = "==";
+            printf("Match 'operator' against '%s': %s\n", test, fa_match(rules[i].nfa, test) ? "YES" : "NO");
+            test = "?";
+            printf("Match 'operator' against '%s': %s\n", test, fa_match(rules[i].nfa, test) ? "YES" : "NO");
+        }
+        if (strcmp(rules[i].name, "bootstrap_sequence") == 0) {
+            printf("\n# Executing Bootstrap Sequence:\n");
+            fa_execute(rules[i].nfa);
+        }
+        if (strcmp(rules[i].name, "hello") == 0) {
+            printf("\n# Deriving from 'hello':\n");
+            fa_derive(rules[i].nfa);
+            printf("\n");
+        }
+        if (strcmp(rules[i].name, "elf_header") == 0) {
+            printf("\n# Deriving from 'elf_header' (Hex Dump):\n");
+            // To visualize binary, we might need a hex dumper, 
+            // but for now it will just spit it out.
+            fa_derive(rules[i].nfa);
+            printf("\n");
+        }
     }
 
     return 0;

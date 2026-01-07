@@ -1,0 +1,17 @@
+; Bootstrap Logic Grammar
+; Describes the lifecycle of the Stage 0 chainloader
+
+bootstrap_sequence ::= 
+    initialize_automata 
+    load_meta_grammar 
+    compile_verilog_target 
+    generate_bitstream 
+    flash_fpga? 
+    start_uart_session
+
+initialize_automata ::= { fa_init } { fa_new_context }
+load_meta_grammar ::= "bnf.bnf" { parse_meta }
+compile_verilog_target ::= "verilog.bnf" { compile_isa }
+generate_bitstream ::= { synthesis_logic }
+flash_fpga ::= { usb_spi_init } { upload_bitstream }
+start_uart_session ::= { uart_init } { uart_loop }

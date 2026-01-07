@@ -1,0 +1,23 @@
+; iCE40 Bitstream Grammar (Physical Layer)
+
+bitstream ::= header preamble body footer
+
+header ::= "ff" "00" comment* "00" "ff"
+comment ::= [ -~]* "\0"
+
+preamble ::= "7e" "aa" "99" "7e"
+
+body ::= command*
+
+command ::= opcode_nibble length_nibble payload data?
+
+opcode_nibble ::= "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "a" | "b" | "c" | "d" | "e" | "f"
+length_nibble ::= "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "a" | "b" | "c" | "d" | "e" | "f"
+
+payload ::= HEX_BYTE*
+data ::= HEX_BYTE*
+
+footer ::= "00" "00" "00" "00" ; padding
+
+HEX_BYTE ::= HEX_DIGIT HEX_DIGIT
+HEX_DIGIT ::= [0-9a-fA-F]

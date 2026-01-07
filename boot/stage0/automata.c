@@ -1,3 +1,4 @@
+#define _POSIX_C_SOURCE 200809L
 #include <stdlib.h>
 #include <string.h>
 #include "automata.h"
@@ -23,6 +24,9 @@ void fa_add_transition(State *from, State *to, TransType type, char val, char *r
     Transition *t = calloc(1, sizeof(Transition));
     t->type = type;
     t->val = val;
+    t->rule_name = NULL;
+    t->action = NULL;
+    t->action_data = NULL;
     if (rule_name) t->rule_name = strdup(rule_name);
     t->target = to;
     
@@ -48,11 +52,11 @@ Fragment fa_from_char(AutomataContext *ctx, char c) {
 Fragment fa_from_rule(AutomataContext *ctx, char *name) {
     State *start = fa_new_state(ctx);
     State *end = fa_new_state(ctx);
-    fa_add_transition(start, end, TRANS_RULE_REF, 0, name);
+    fa_add_transition(start, end, TRANS_RULE, 0, name);
     return (Fragment){start, end};
 }
 
-Fragment fa_concat(AutomataContext *ctx, Fragment first, Fragment second) {
+Fragment fa_concat(Fragment first, Fragment second) {
     // Connect first.end -> second.start with Epsilon
     fa_add_transition(first.end, second.start, TRANS_EPSILON, 0, NULL);
     return (Fragment){first.start, second.end};

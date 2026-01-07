@@ -1,0 +1,58 @@
+; Minimal Verilog Subset for Stage 0 Bootstrap
+
+source_text ::= description*
+
+description ::= module_declaration
+
+module_declaration ::= 
+    "module" IDENTIFIER list_of_ports? ";"
+    module_item*
+    "endmodule"
+
+list_of_ports ::= "(" port ("," port)* ")"
+
+port ::= IDENTIFIER
+
+module_item ::= 
+    port_declaration
+  | net_declaration
+  | continuous_assign
+
+port_declaration ::= 
+    "input"  range? list_of_port_identifiers ";"
+  | "output" range? list_of_port_identifiers ";"
+
+net_declaration ::= 
+    "wire" range? list_of_net_identifiers ";"
+
+range ::= "[" constant_expression ":" constant_expression "]"
+
+list_of_port_identifiers ::= IDENTIFIER ("," IDENTIFIER)*
+list_of_net_identifiers ::= IDENTIFIER ("," IDENTIFIER)*
+
+continuous_assign ::= "assign" list_of_assignments ";"
+
+list_of_assignments ::= assignment ("," assignment)*
+
+assignment ::= net_lvalue "=" expression
+
+net_lvalue ::= IDENTIFIER range?
+
+expression ::= 
+    primary
+  | expression operator expression
+  | "(" expression ")"
+
+primary ::= 
+    NUMBER
+  | IDENTIFIER
+  | range_expression
+
+range_expression ::= IDENTIFIER "[" constant_expression "]"
+
+operator ::= "&" | "|" | "^" | "~" | "+" | "-" | "*" | "/" | "==" | "!="
+
+constant_expression ::= NUMBER
+
+IDENTIFIER ::= [a-zA-Z_][a-zA-Z0-9_$]*
+NUMBER ::= [0-9]+

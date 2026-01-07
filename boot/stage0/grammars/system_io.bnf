@@ -1,0 +1,20 @@
+; System IO Grammar - Abstracting Syscalls and Device Access
+; Used to generate machine code sequences for different ISAs
+
+io_operation ::= open | close | read | write | seek | ioctl
+
+open ::= "open" "(" filename "," flags ")"
+close ::= "close" "(" fd ")"
+read ::= "read" "(" fd "," buffer "," nbyte ")"
+write ::= "write" "(" fd "," buffer "," nbyte ")"
+seek ::= "lseek" "(" fd "," offset "," whence ")"
+ioctl ::= "ioctl" "(" fd "," request "," arg ")"
+
+filename ::= STRING_LITERAL
+fd ::= IDENTIFIER | NUMBER
+buffer ::= IDENTIFIER
+nbyte ::= IDENTIFIER | NUMBER
+offset ::= IDENTIFIER | NUMBER
+whence ::= "SEEK_SET" | "SEEK_CUR" | "SEEK_END"
+request ::= IDENTIFIER | NUMBER
+arg ::= IDENTIFIER | NUMBER

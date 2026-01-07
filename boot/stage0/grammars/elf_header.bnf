@@ -1,0 +1,21 @@
+elf_header ::= 
+    "\x7fELF" 
+    "\x02" ; class 64
+    "\x01" ; data LE
+    "\x01" ; version
+    "\x00" ; abi
+    "\x00" ; abi version
+    "\x00\x00\x00\x00\x00\x00\x00" ; pad
+    "\x02\x00" ; type ET_EXEC
+    "\x3e\x00" ; machine x86_64
+    "\x01\x00\x00\x00" ; version
+    "\x78\x00\x40\x00\x00\x00\x00\x00" ; entry 0x400078
+    "\x40\x00\x00\x00\x00\x00\x00\x00" ; phoff
+    "\x00\x00\x00\x00\x00\x00\x00\x00" ; shoff
+    "\x00\x00\x00\x00" ; flags
+    "\x40\x00" ; ehsize
+    "\x38\x00" ; phentsize 56
+    "\x01\x00" ; phnum
+    "\x40\x00" ; shentsize
+    "\x00\x00" ; shnum
+    "\x00\x00" ; shstrndx

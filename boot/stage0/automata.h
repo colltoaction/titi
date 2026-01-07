@@ -4,17 +4,20 @@
 #include <stdbool.h>
 
 typedef enum {
-    TRANS_EPSILON,
     TRANS_CHAR,
-    TRANS_RULE_REF
+    TRANS_EPSILON,
+    TRANS_RULE,
+    TRANS_ACTION
 } TransType;
 
 typedef struct State State;
 
 typedef struct Transition {
     TransType type;
-    char val;           // For TRANS_CHAR
-    char *rule_name;    // For TRANS_RULE_REF
+    int val;
+    char *rule_name;
+    void (*action)(void *); // Callback for grammar-guided synthesis
+    void *action_data;
     State *target;
     struct Transition *next;
 } Transition;
@@ -45,7 +48,7 @@ void fa_add_transition(State *from, State *to, TransType type, char val, char *r
 // Thompson's Construction Primitives
 Fragment fa_from_char(AutomataContext *ctx, char c);
 Fragment fa_from_rule(AutomataContext *ctx, char *name);
-Fragment fa_concat(AutomataContext *ctx, Fragment first, Fragment second);
+Fragment fa_concat(Fragment first, Fragment second);
 Fragment fa_union(AutomataContext *ctx, Fragment first, Fragment second);
 Fragment fa_star(AutomataContext *ctx, Fragment frag); // zero or more
 Fragment fa_plus(AutomataContext *ctx, Fragment frag); // one or more
