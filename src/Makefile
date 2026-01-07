@@ -13,13 +13,13 @@ main.o: core/main.c core/node.h core/parser_api.h
 	$(CC) $(CFLAGS) -c core/main.c -o main.o
 
 # YAML
-y_lexer.c: yaml/yaml.l y_parser.h
+y_lexer.c: yaml/yaml.l parser_y.h
 	flex -o y_lexer.c yaml/yaml.l
 
-y_parser.c y_parser.h: yaml/yaml.y
-	bison -d -o y_parser.c yaml/yaml.y
+y_parser.c parser_y.h: yaml/yaml.y
+	bison -d -o y_parser.c --defines=parser_y.h yaml/yaml.y
 
-y_lexer.o: y_lexer.c core/node.h y_util.h
+y_lexer.o: y_lexer.c core/node.h yaml/y_util.h
 	$(CC) $(CFLAGS) -c y_lexer.c -o y_lexer.o
 
 y_parser.o: y_parser.c core/node.h
@@ -27,6 +27,12 @@ y_parser.o: y_parser.c core/node.h
 
 y_util.o: yaml/y_util.c yaml/y_util.h core/node.h
 	$(CC) $(CFLAGS) -c yaml/y_util.c -o y_util.o
+
+yaml_main.o: yaml/yaml.c yaml/y_util.h core/node.h core/node_print.h
+	$(CC) $(CFLAGS) -c yaml/yaml.c -o yaml_main.o
+
+titi-yaml: y_lexer.o y_parser.o y_util.o node.o yaml_main.o
+	$(CC) -o titi-yaml $^ $(LDFLAGS)
 
 # JSON
 j_lexer.c: json/json.l j_parser.h
@@ -68,6 +74,6 @@ m_parser.o: m_parser.c core/node.h
 	$(CC) $(CFLAGS) -c m_parser.c -o m_parser.o
 
 clean:
-	rm -f *_lexer.c *_parser.c *_parser.h *.o titi proof stdout stderr
+	rm -f *_lexer.c *_parser.c *_parser.h parser_y.h *.o titi titi-yaml proof stdout stderr
 
-all: titi
+all: titi titi-yaml
