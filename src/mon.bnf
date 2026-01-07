@@ -1,0 +1,12 @@
+; Monoidal Category Grammar
+; Defines Tensor operations and special Morphisms
+
+monoidal_morphism ::= tensor_mor | swap | copy | merge
+
+tensor_mor ::= "tag" ":" "\"tensor\"" "left" ":" morphism "right" ":" morphism
+swap       ::= "tag" ":" "\"swap\"" "left" ":" object "right" ":" object
+copy       ::= "tag" ":" "\"copy\"" "obj" ":" object
+merge      ::= "tag" ":" "\"merge\"" "obj" ":" object
+
+tensor_object ::= "tag" ":" "\"tensor\"" "[" object "," object "]"
+unit_object   ::= "tag" ":" "\"unit\"" "I"

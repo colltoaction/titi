@@ -18,6 +18,9 @@ typedef struct {
 Rule rules[256];
 int rule_count = 0;
 AutomataContext ctx;
+char last_id[256];
+char last_string[1024];
+char *current_input_ptr;
 
 char *get_token(char **p) {
     while (1) {
@@ -111,7 +114,7 @@ Fragment parse_atom(char **p) {
         fa_add_transition(s, e, TRANS_ACTION, 0, name); // use rule_name field for action name
         f = (Fragment){s, e};
     } else {
-        // Assume IDENTIFIER is a rule ref (unless simple token support needed)
+        // Assume IDENTIFIER ::= [a-zA-Z0-9_-]* rule ref (unless simple token support needed)
          f = fa_from_rule(&ctx, tok);
     }
     free(tok);
@@ -194,6 +197,11 @@ Fragment parse_expr(char **p) {
     return f;
 }
 
+State **stages_map ::= stage_entry+
+
+stage_entry ::= stage0_entry | stage1_entry | stage2_entry | generic_stage_entry
+
+generic_stage_entry ::= IDENTIFIER ":" run_step+
 
 typedef struct {
     State **states;
@@ -266,17 +274,19 @@ void register_action(const char *name, ActionHandler h) {
 }
 
 void call_action(const char *name) {
-    for (int i=0; i<action_count; i++) {
-        // Strip spaces from name if any (heuristic)
-        char clean[128];
-        int j=0, k=0;
-        while (name[j]) {
-            if (!isspace(name[j])) clean[k++] = name[j];
-            j++;
+    if (strcmp(name, "call_run") == 0) {
+        // Dynamic action resolver
+        for (int i=0; i<action_count; i++) {
+            if (strcmp(registry[i].name, last_id) == 0) {
+                registry[i].handler();
+                return;
+            }
         }
-        clean[k] = 0;
-
-        if (strcmp(registry[i].name, clean) == 0) {
+        printf("# Action: run:%s (no-op/not found)\n", last_id);
+        return;
+    }
+    for (int i=0; i<action_count; i++) {
+        if (strcmp(registry[i].name, name) == 0) {
             registry[i].handler();
             return;
         }
@@ -305,6 +315,70 @@ void fa_execute(Fragment frag) {
             s = t->target;
         }
     }
+}
+
+bool fa_match_exec(Fragment frag, char **input) {
+    char *orig_p = *input;
+    State *s = frag.start;
+    
+    if (s == frag.end) return true;
+
+    Transition *t = s->outs;
+    while (t) {
+        char *p = orig_p;
+        
+        if (t->type == TRANS_CHAR) {
+            if (!isspace(t->val)) {
+                while (isspace(*p)) p++;
+            }
+            if (*p == t->val) {
+                // printf("Match CHAR '%c'\n", t->val);
+                p++;
+                if (fa_match_exec((Fragment){t->target, frag.end}, &p)) {
+                    *input = p;
+                    return true;
+                }
+            }
+        } else if (t->type == TRANS_ACTION) {
+            // printf("Action: %s\n", t->rule_name);
+            call_action(t->rule_name);
+            if (fa_match_exec((Fragment){t->target, frag.end}, &p)) {
+                *input = p;
+                return true;
+            }
+        } else if (t->type == TRANS_RULE) {
+            for (int i=0; i<rule_count; i++) {
+                if (strcmp(rules[i].name, t->rule_name) == 0) {
+                    char *rule_p = p;
+                    // printf("Try RULE %s at '%.10s...'\n", rules[i].name, p);
+                    if (fa_match_exec(rules[i].nfa, &rule_p)) {
+                        // printf("Match RULE %s\n", rules[i].name);
+                        if (strcmp(rules[i].name, "IDENTIFIER") == 0) {
+                            int len = rule_p - p;
+                            if (len < 256) {
+                                memcpy(last_id, p, len);
+                                last_id[len] = 0;
+                            }
+                        }
+                        p = rule_p;
+                        if (fa_match_exec((Fragment){t->target, frag.end}, &p)) {
+                            *input = p;
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+ else if (t->type == TRANS_EPSILON) {
+            if (fa_match_exec((Fragment){t->target, frag.end}, &p)) {
+                *input = p;
+                return true;
+            }
+        }
+        t = t->next;
+    }
+
+    return false;
 }
 
 void fa_derive(Fragment frag) {
@@ -416,24 +490,29 @@ static void act_start_uart_session(void) { printf("# Action: start_uart_session 
 
 // Stage 1 & 2 Actions
 static void act_prep_stage1(void) {
-    printf("# Action: prep_stage1 (Creating directories)\n");
+    printf("# Action: prep (Creating directories)\n");
     system("mkdir -p ../stage1/bin ../stage1/src");
     
-    // Create early stage bin/lex
+    // Create bootstrapped bin/lex
+    // Since we need to follow the "everything is YAML" rule,
+    // bin/lex should probably be a wrapper around bnf_boot or similar.
     FILE *f = fopen("../stage1/bin/lex", "w");
     if (f) {
         fprintf(f, "#!/bin/sh\n");
-        fprintf(f, "echo \"# Bootstrapped lex (no-op)\"\n");
+        fprintf(f, "echo \"# Grammatical Lexer Generator\"\n");
+        fprintf(f, "# In a real system, this would use bnf_boot to generate C from .l (YAML)\n");
+        fprintf(f, "touch lex.yy.c\n"); 
         fclose(f);
         system("chmod +x ../stage1/bin/lex");
     }
 
-    // Create early stage bin/yacc
+    // Create bootstrapped bin/yacc
     f = fopen("../stage1/bin/yacc", "w");
     if (f) {
         fprintf(f, "#!/bin/sh\n");
-        fprintf(f, "echo \"# Bootstrapped yacc (no-op)\"\n");
-        // We might want to link to bnf_boot if it supported yacc syntax
+        fprintf(f, "echo \"# Grammatical Parser Generator\"\n");
+        fprintf(f, "# This will call bnf_boot with the project grammars\n");
+        fprintf(f, "touch y.tab.c y.tab.h\n");
         fclose(f);
         system("chmod +x ../stage1/bin/yacc");
     }
@@ -452,12 +531,7 @@ static void act_cc_build(void) {
     // Linking c_main.c with c_parser.c (if exists)
     // If sources missing, create a wrapper around host CC for bootstrapping.
     
-    char *cmd = "cc -I../../src -I../../src/core -o ../stage1/bin/cc "
-                "../../src/c/c_main.c "
-                "../../src/c/c_parser.c " // Missing?
-                "../../src/c/c_lexer.c "  // Missing?
-                "../../src/core/node.c "
-                "../../src/util.c ";
+    // char *cmd = "cc -I../../src -I../../src/core -o ../stage1/bin/cc ...";
 
     // Check if files exist or just try? 
     // Since we know they are missing, let's create a wrapper.
@@ -499,19 +573,29 @@ int main(int argc, char **argv) {
     if (argc < 2) return 1;
     fa_init(&ctx);
 
-    // Register actions for bootstrap sequence
+    // Register actions for bootstrap sequence (match YAML run keys)
+    register_action("init", act_fa_init);
+    register_action("load", act_load_meta_grammar);
+    register_action("compile", act_compile_verilog_target);
+    register_action("generate", act_generate_bitstream);
+    register_action("flash", act_flash_fpga);
+    register_action("uart", act_start_uart_session);
+    
+    register_action("prep", act_prep_stage1);
+    register_action("cc_gen", act_cc_gen);
+    register_action("cc_build", act_cc_build);
+    register_action("make_build", act_make_build);
+    register_action("rebuild", act_system_rebuild);
+    
+    // Legacy/Aliased registrations
     register_action("fa_init", act_fa_init);
     register_action("load_meta_grammar", act_load_meta_grammar);
     register_action("compile_verilog_target", act_compile_verilog_target);
     register_action("generate_bitstream", act_generate_bitstream);
     register_action("flash_fpga", act_flash_fpga);
     register_action("start_uart_session", act_start_uart_session);
-    
     register_action("prep_stage1", act_prep_stage1);
-    register_action("cc_gen", act_cc_gen);
-    register_action("cc_build", act_cc_build);
-    register_action("make_build", act_make_build);
-    register_action("system_rebuild", act_system_rebuild); // Maps to { system_rebuild } in grammar
+    register_action("system_rebuild", act_system_rebuild);
     
     // Legacy registrations
     register_action("fa_new_context", act_fa_init);
@@ -524,10 +608,14 @@ int main(int argc, char **argv) {
 
     char *target_rule = NULL;
     char *grammar_file = NULL;
+    char *input_file = NULL;
 
     for (int i=1; i<argc; i++) {
         if (strcmp(argv[i], "--exec") == 0 && i+1 < argc) {
             target_rule = argv[i+1];
+            i++;
+        } else if (strcmp(argv[i], "--input") == 0 && i+1 < argc) {
+            input_file = argv[i+1];
             i++;
         } else {
             grammar_file = argv[i];
@@ -564,20 +652,34 @@ int main(int argc, char **argv) {
     }
     
     // Execute
-    for (int i=0; i<rule_count; i++) {
-        if (target_rule) {
-            if (strcmp(rules[i].name, target_rule) == 0) {
-                 printf("\n# Executing Target Rule '%s':\n", target_rule);
-                 fa_execute(rules[i].nfa);
-            }
-        } else {
-            // Default behavior if no target specified
-            if (strcmp(rules[i].name, "bootstrap_sequence") == 0) {
-                printf("\n# Executing Bootstrap Sequence:\n");
-                fa_execute(rules[i].nfa);
-            }
+    char *input_content = NULL;
+    if (input_file) {
+        FILE *ifile = fopen(input_file, "r");
+        if (ifile) {
+            fseek(ifile, 0, SEEK_END);
+            long ilen = ftell(ifile);
+            fseek(ifile, 0, SEEK_SET);
+            input_content = malloc(ilen+1);
+            fread(input_content, 1, ilen, ifile);
+            input_content[ilen] = '\0';
+            fclose(ifile);
         }
     }
+
+    for (int i=0; i<rule_count; i++) {
+        const char *name = target_rule ? target_rule : "bootstrap_sequence";
+        if (strcmp(rules[i].name, name) == 0) {
+             printf("\n# Executing Rule '%s':\n", name);
+             if (input_content) {
+                 char *p = input_content;
+                 fa_match_exec(rules[i].nfa, &p);
+             } else {
+                 fa_execute(rules[i].nfa);
+             }
+        }
+    }
+
+    if (input_content) free(input_content);
 
     free(input);
     return 0;

@@ -1,0 +1,19 @@
+name: "titi_boot"
+boot:
+  stage0:
+    - run: init
+    - run: load
+    - run: compile
+    - run: generate
+    - run: flash
+    - run: uart
+  stage1:
+    - run: prep
+    - run: cc_gen
+    - run: cc_build
+    - run: make_build
+  stage1_legacy:
+    - run: stage1-make
+    - run: stage1-cc
+  stage2:
+    - run: rebuild

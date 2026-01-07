@@ -1,0 +1,27 @@
+build:
+  - id: boot_extract
+    run: cc
+    args: ["src/boot_extract.c", "-o", "boot_extract"]
+  - id: gen_dir
+    run: mkdir
+    args: ["-p", "gen"]
+  - id: node_header
+    run: boot_extract
+    args: ["lib/node.yaml", "header"]
+    out: "gen/node.h"
+  - id: node_code
+    run: boot_extract
+    args: ["lib/node.yaml", "code"]
+    out: "gen/node.c"
+  - id: yaml_lexer
+    run: lex
+    in: "gen/yaml.l"
+    out: "gen/lexer_y.c"
+  - id: yaml_parser
+    run: yacc
+    in: "gen/yaml.y"
+    out: ["gen/parser_y.c", "gen/parser_y.h"]
+  - id: titi
+    run: cc
+    args: ["-I.", "-I./src", "-o", "bin/titi"]
+    sources: ["src/util.c", "src/core/main.c", "gen/node.c"]

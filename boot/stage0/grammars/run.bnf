@@ -10,54 +10,43 @@ yaml_stream ::= header payload
 header ::= "name" ":" "\"titi_boot\""
 
 ; Payload
-payload ::= "boot" ":" stages_map
+payload ::= "boot" ":" morphism
 
-stages_map ::= 
-    stage0_entry
-    stage1_entry
-    stage2_entry
+; Categories & Monoids (Collaborative Rules)
+morphism ::= id_morphism | compose_morphism | monoidal_morphism | stages_map
+
+id_morphism      ::= "tag" ":" "\"id\"" "dom" ":" object "cod" ":" object
+compose_morphism ::= "tag" ":" "\"compose\"" "first" ":" morphism "second" ":" morphism
+
+monoidal_morphism ::= tensor_mor | swap | copy | merge
+
+tensor_mor ::= "tag" ":" "\"tensor\"" "left" ":" morphism "right" ":" morphism
+swap       ::= "tag" ":" "\"swap\"" "left" ":" object "right" ":" object
+copy       ::= "tag" ":" "\"copy\"" "obj" ":" object
+merge      ::= "tag" ":" "\"merge\"" "obj" ":" object
+
+object ::= primitive_obj | tensor_obj | unit_obj
+primitive_obj ::= STRING
+tensor_obj    ::= "tag" ":" "\"tensor\"" "[" object "," object "]"
+unit_obj      ::= "tag" ":" "\"unit\"" "I"
 
 ; Stage 0: Hardware Bootstrap (FPGA)
 stage0_entry ::= "stage0" ":" stage0_seq
-stage0_seq ::= 
-    step_init
-    step_load
-    step_compile
-    step_gen
-    step_flash
-    step_uart
+stage0_seq ::= run_step+
 
 ; Stage 1: Software Bootstrap (C & Make)
 stage1_entry ::= "stage1" ":" stage1_seq
-stage1_seq ::=
-    step_prep_stage1
-    step_cc_gen
-    step_cc_build
-    step_make_build
+stage1_seq ::= run_step+
 
 ; Stage 2: System Self-Hosting
 stage2_entry ::= "stage2" ":" stage2_seq
-stage2_seq ::=
-    step_rebuild
+stage2_seq ::= run_step+
 
-; Steps mapping YAML Run Language to Actions
-; Usage: - run: command
+; Stages mapping to generic run steps
+; These are now handled within the entry rules or sequences
 
-; Stage 0 Steps
-step_init    ::= "-" "run" ":" "init"     { fa_init }
-step_load    ::= "-" "run" ":" "load"     { load_meta_grammar }
-step_compile ::= "-" "run" ":" "compile"  { compile_verilog_target }
-step_gen     ::= "-" "run" ":" "generate" { generate_bitstream }
-step_flash   ::= "-" "run" ":" "flash"    { flash_fpga }
-step_uart    ::= "-" "run" ":" "uart"     { start_uart_session }
+; The Run Function - Grammatical representation of a YAML list item
+run_step ::= "-" "run" ":" IDENTIFIER { call_run }
 
-; Stage 1 Steps
-step_prep_stage1 ::= "-" "run" ":" "prep"   { prep_stage1 }
-step_cc_gen     ::= "-" "run" ":" "cc_gen"     { cc_gen }
-step_cc_build   ::= "-" "run" ":" "cc_build"   { cc_build }
-step_make_build ::= "-" "run" ":" "make_build" { make_build }
-
-; Stage 2 Steps
-step_rebuild    ::= "-" "run" ":" "rebuild"    { system_rebuild }
-
+IDENTIFIER ::= [a-zA-Z0-9_]*
 STRING ::= '"' [a-zA-Z0-9_]* '"'

@@ -1,0 +1,24 @@
+task: "Continue Bootstrapping Grammatical Unix"
+status:
+  - item: "Investigate titi-make syntax error on root Makefile"
+    id: 0
+    done: false
+  - item: "Fix Makefile compatibility or titi-make parser"
+    id: 1
+    done: false
+  - item: "Verify bin/lex and bin/yacc functionality for Stage 1"
+    id: 2
+    done: false
+  - item: "successfully run stage2 (System Self-Host)"
+    id: 3
+    done: false
+context: >
+  The system is bootstrapping from Stage 0 (FPGA/Bare Metal) to Stage 1 (C & Make) to Stage 2 (Self-Hosting).
+  We have successfully compiled bin/cc (gcc wrapper) and bin/make (titi-make).
+  Running stage2 with bin/make fails with MAKE Error: syntax error.
+  User hint: "makefiles, everything above stage0 is YAML" - this implies we might need to convert Makefiles to YAML or titi-make should handle YAML, but titi-make currently seems to parse Make syntax. Or perhaps the "Run Language" encompasses this.
+plan:
+  - "Read mk/config.mk and mk/rules.mk to find problematic syntax."
+  - "Debug src/make/make_main.c error reporting."
+  - "Adjust Makefile imports or content to satisfy titi-make."
+  - "Ensure lex and yacc in boot/stage1/bin provide necessary behavior (codegen or no-op)."

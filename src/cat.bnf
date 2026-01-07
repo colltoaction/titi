@@ -1,0 +1,10 @@
+; Category Theory Grammar
+; Defines the structure of Morphisms and Objects
+
+morphism ::= id | compose | monoidal_morphism
+
+id      ::= "tag" ":" "\"id\"" "dom" ":" object "cod" ":" object
+compose ::= "tag" ":" "\"compose\"" "first" ":" morphism "second" ":" morphism
+
+object  ::= primitive_object | tensor_object | unit_object
+primitive_object ::= STRING
