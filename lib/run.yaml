@@ -1,0 +1,5 @@
+%YAML 1.2
+--- !categorical
+name: run
+lexer: !include grammars/run.l
+grammar: !include grammars/run.y

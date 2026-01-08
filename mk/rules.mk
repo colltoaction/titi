@@ -119,6 +119,19 @@ $(GEN)/lexer_sh.c: $(GEN)/sh.l $(GEN)/parser_sh.h $(GEN)/node.h | $(GEN)
 $(GEN)/parser_sh.c $(GEN)/parser_sh.h: $(GEN)/sh.y $(GEN)/node.h | $(GEN)
 	$(YACC) -d $< -o $(GEN)/parser_sh.c --defines=$(GEN)/parser_sh.h
 
+# Run Parser (r)
+$(GEN)/run.l: lib/run.yaml $(BOOT_EXTRACT) grammars/run.l | $(GEN)
+	$(BOOT_EXTRACT) lib/run.yaml lexer > $@
+
+$(GEN)/run.y: lib/run.yaml $(BOOT_EXTRACT) grammars/run.y | $(GEN)
+	$(BOOT_EXTRACT) lib/run.yaml grammar > $@
+
+$(GEN)/lexer_r.c: $(GEN)/run.l $(GEN)/parser_r.h $(GEN)/node.h | $(GEN)
+	$(LEX) -o $@ $<
+
+$(GEN)/parser_r.c $(GEN)/parser_r.h: $(GEN)/run.y $(GEN)/node.h | $(GEN)
+	$(YACC) -d $< -o $(GEN)/parser_r.c --defines=$(GEN)/parser_r.h
+
 # Main Binary
 $(TITI): $(SRCS) $(GEN)/node.h $(GEN)/node.c
 	@mkdir -p $(dir $(TITI))
