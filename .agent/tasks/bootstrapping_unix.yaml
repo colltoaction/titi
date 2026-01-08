@@ -1,24 +1,44 @@
 task: "Continue Bootstrapping Grammatical Unix"
 status:
-  - item: "Investigate titi-make syntax error on root Makefile"
+  - item: "Integrate Run Language parser into bin/titi"
     id: 0
-    done: false
-  - item: "Fix Makefile compatibility or titi-make parser"
+    done: true
+  - item: "Merge Jules' advanced branches (run-language-parser, jules-rewrite, improve-boot-sh)"
     id: 1
-    done: false
-  - item: "Verify bin/lex and bin/yacc functionality for Stage 1"
+    done: true
+  - item: "Fix Run Language grammar to parse boot.yaml correctly"
     id: 2
     done: false
-  - item: "successfully run stage2 (System Self-Host)"
+  - item: "Implement action execution in Run Language (execute shell commands, make targets)"
     id: 3
+    done: false
+  - item: "Verify bin/lex and bin/yacc functionality for Stage 1"
+    id: 4
+    done: false
+  - item: "Successfully run stage2 (System Self-Host)"
+    id: 5
     done: false
 context: >
   The system is bootstrapping from Stage 0 (FPGA/Bare Metal) to Stage 1 (C & Make) to Stage 2 (Self-Hosting).
   We have successfully compiled bin/cc (gcc wrapper) and bin/make (titi-make).
-  Running stage2 with bin/make fails with MAKE Error: syntax error.
-  User hint: "makefiles, everything above stage0 is YAML" - this implies we might need to convert Makefiles to YAML or titi-make should handle YAML, but titi-make currently seems to parse Make syntax. Or perhaps the "Run Language" encompasses this.
+  The Run Language parser has been integrated into bin/titi and can parse simple YAML bootstrap sequences.
+  However, the more complex boot.yaml (with categorical diagrams) is not parsing correctly.
+  The Run Language grammar needs to be enhanced to handle the full categorical boot specification.
+  
+  Current state:
+  - bin/titi: Built with YAML, JSON, LISP, MAKE, BNF, SH, and RUN parsers
+  - boot/stage1/bin/make: Copied and functional (outputs YAML AST of Makefile)
+  - boot/stage1/bin/cc: Copied and functional (gcc wrapper)
+  - Run Language: Can parse simple sequences but not full categorical diagrams
+  
+  Next steps:
+  - Either simplify boot.yaml to match current Run Language capabilities
+  - Or enhance Run Language grammar to handle categorical diagram syntax
+  - Implement action execution (shell commands, make targets) in run_util.c
+  - Test full bootstrap sequence
 plan:
-  - "Read mk/config.mk and mk/rules.mk to find problematic syntax."
-  - "Debug src/make/make_main.c error reporting."
-  - "Adjust Makefile imports or content to satisfy titi-make."
-  - "Ensure lex and yacc in boot/stage1/bin provide necessary behavior (codegen or no-op)."
+  - "Analyze boot.yaml structure and Run Language grammar mismatch"
+  - "Either: (a) Create simplified boot sequence YAML, or (b) Enhance Run Language grammar"
+  - "Implement action execution in src/run/run_util.c"
+  - "Test bootstrap sequence execution"
+  - "Verify stage2 self-hosting rebuild"

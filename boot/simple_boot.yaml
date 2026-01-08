@@ -1,0 +1,9 @@
+name: "simple_bootstrap"
+
+boot:
+  - initialize_automata
+  - load_meta_grammar
+  - compile_verilog_target
+  - generate_bitstream
+  - flash_fpga
+  - start_uart_session
