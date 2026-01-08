@@ -2,7 +2,8 @@
 title: "Implement Action Execution in Run Language"
 priority: high
 estimated_effort: 3-5 hours
-dependencies: []
+dependencies:
+  - jules_task_0_refactor_common.yaml
 
 environment_setup: |
   Run the environment setup script before starting:

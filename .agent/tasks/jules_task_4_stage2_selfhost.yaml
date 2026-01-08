@@ -3,6 +3,7 @@ title: "Complete Stage 2 Self-Hosting Bootstrap"
 priority: high
 estimated_effort: 4-6 hours
 dependencies:
+  - jules_task_0_refactor_common.yaml
   - jules_task_2_run_language_execution.yaml
 
 environment_setup: |

@@ -2,7 +2,8 @@
 title: "Enhance Run Language Grammar for Categorical Diagrams"
 priority: high
 estimated_effort: 4-6 hours
-dependencies: []
+dependencies:
+  - jules_task_0_refactor_common.yaml
 
 environment_setup: |
   Before starting this task, run the environment setup script:

@@ -1,6 +1,11 @@
 # Jules Task Spawning Instructions
 
-This directory contains 5 independent tasks ready to be spawned to jules.google.com sessions.
+This directory contains **6 tasks** (1 preparatory + 5 main tasks) ready to be spawned to jules.google.com sessions.
+
+## ⚠️ IMPORTANT: Execute Task 0 First
+
+**Task 0** is a preparatory refactoring task that creates common utilities and patterns.
+It **must be completed before** starting Tasks 1-5, as they depend on the refactored code.
 
 ## Environment Setup (REQUIRED)
 
@@ -25,6 +30,21 @@ All development work should be done within the `titi-sh` environment to ensure:
 - Grammar-driven command execution
 
 ## Tasks Overview
+
+### Task 0: Refactor Common Patterns (EXECUTE FIRST) ⭐
+**File**: `jules_task_0_refactor_common.yaml`  
+**Priority**: Critical  
+**Effort**: 2-3 hours  
+**Dependencies**: None
+
+Extract common patterns and create utility functions that simplify Tasks 1-5:
+- Execution utilities (shell, make, titi)
+- AST manipulation helpers
+- Parser registration framework
+- Error handling utilities
+- Build system helpers
+
+**Why First**: Reduces code duplication by ~500 lines and provides clean abstractions that make all subsequent tasks 30-50% simpler.
 
 ### Task 1: Enhance Run Language Grammar for Categorical Diagrams
 **File**: `jules_task_1_run_language_grammar.yaml`  

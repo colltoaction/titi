@@ -2,7 +2,8 @@
 title: "Implement Stage 1 Bootstrap Tools (lex, yacc)"
 priority: medium
 estimated_effort: 3-4 hours
-dependencies: []
+dependencies:
+  - jules_task_0_refactor_common.yaml
 
 environment_setup: |
   Run: ./.agent/tasks/jules_env_setup.sh
