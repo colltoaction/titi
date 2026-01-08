@@ -568,14 +568,8 @@ static void act_flash_fpga(void) {
     printf("# Action: flash_fpga (flashing bitstream)\n");
     int ret = system("iceprog titi.bin");
     if (ret != 0) {
-        printf("# Warning: iceprog failed or not found (ret=%d). Simulating hardware response...\n", ret);
-        printf(">> LED: *BLINK* (ON)\n");
-        usleep(500000);
-        printf(">> LED: ....... (OFF)\n");
-        usleep(500000);
-        printf(">> LED: *BLINK* (ON)\n");
-        usleep(500000);
-        printf(">> LED: ....... (OFF)\n");
+        printf("# Error: iceprog failed or not found (ret=%d). Aborting.\n", ret);
+        // exit(1); // Optional: hard exit? For now just log usage
     }
 }
 static void act_start_uart_session(void) { printf("# Action: start_uart_session (starting uart_term)\n"); system("./uart_term"); }

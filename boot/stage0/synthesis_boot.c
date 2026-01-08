@@ -8,8 +8,8 @@
 // Translates simple RTL to iCE40 bitstream patterns.
 
 void synthesize_blink(FILE *out) {
-    // 1. iCE40 Header
-    uint8_t header[] = {0xff, 0x00, 'T', 'i', 't', 'i', ' ', 'B', 'l', 'i', 'n', 'k', 0x00, 0x00, 0xff};
+    // 1. iCE40 Header (Titi 4-LED Blink)
+    uint8_t header[] = {0xff, 0x00, 'T', 'i', 't', 'i', ' ', '4', 'L', 'E', 'D', 0x00, 0x00, 0xff};
     fwrite(header, 1, sizeof(header), out);
     
     // 2. Preamble
