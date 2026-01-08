@@ -8,12 +8,13 @@ CFLAGS = -Wall -Wextra -pedantic -std=c11 -I.
 RVCC = riscv64-unknown-elf-gcc
 RVOBJCOPY = riscv64-unknown-elf-objcopy
 RV_CFLAGS = -march=rv32i -mabi=ilp32 -mcmodel=medany -ffreestanding -nostartfiles -nodefaultlibs \
+            -Os -ffunction-sections -fdata-sections \
             -I../qemu/include -I../../core -I../../../../src/core -I../../gen -DICE40
 
 # Firmware Objects
 # FW_SRCS = start.S ../qemu/kernel.c ../../core/sh_grammar.c ../../core/automata.c ../../core/mini_libc.c
-# Using Minimal Kernel to fit in 8KB for Stage 1 validation
-FW_SRCS = start.S minimal_kernel.c ../../core/mini_libc.c
+# Using Static Shell Runtime (Supercompiled)
+FW_SRCS = start.S ../qemu/kernel.c sh_static_runtime.c ../../core/mini_libc.c
 
 .PHONY: all titi clean synthesis_boot fw synth-soc flash-soc
 
@@ -23,7 +24,7 @@ all: uart_term synthesis_boot fw synth-soc
 fw: titi_ice40.hex
 
 titi_ice40.elf: $(FW_SRCS) linker.ld
-	$(RVCC) $(RV_CFLAGS) -T linker.ld -o $@ $(FW_SRCS) -lgcc
+	$(RVCC) $(RV_CFLAGS) -Wl,--gc-sections -T linker.ld -o $@ $(FW_SRCS) -lgcc
 
 titi_ice40.bin: titi_ice40.elf
 	$(RVOBJCOPY) -O binary $< $@

@@ -1,6 +1,12 @@
 #define _POSIX_C_SOURCE 200809L
 #include <stdlib.h>
+#ifdef BARE_METAL
+#include "mini_libc.h"
+#else
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#endif
 #include "automata.h"
 
 void fa_init(AutomataContext *ctx) {

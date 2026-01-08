@@ -1,5 +1,14 @@
-#define _DEFAULT_SOURCE
+#ifdef BARE_METAL
 #include "mini_libc.h"
+#else
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+// sh_grammar.c uses custom isspace/isalnum which might conflict with ctype.h
+// Let's keep using the custom ones if we don't include ctype.h
+// or rename them. For now, we just rely on standard implicit headers if needed or
+// rely on the internal implementations provided below.
+#endif
 #include "automata.h"
 #include "isa_config.h"
 
@@ -383,7 +392,7 @@ bool fa_match_exec(Fragment frag, Continuation *cont, char **input, bool skip_sp
 void sh_grammar_init() {
     fa_init(&ctx);
     parse_bnf(sh_grammar_source);
-    printf("Shell Grammar Loaded (%d rules)\n", rule_count);
+    // printf("Shell Grammar Loaded (%d rules)\n", rule_count);
 }
 
 void sh__scan_string(const char *s) {
