@@ -1,0 +1,2 @@
+lexer: !include grammars/sh.l
+grammar: !include grammars/sh.y
