@@ -13,7 +13,7 @@
 %token <str> VAR TARGET CMD WORD
 %token COLON ASSIGN NEWLINE INCLUDE PIPE
 
-%type <node> stream item rule var include
+%type <node> stream item rule var include word_part
 %type <list> items lines deps words
 
 %start stream
@@ -41,7 +41,12 @@ deps : /* empty */ { $$ = NULL; }
      | deps PIPE { $$ = nappend($1, nscalar("|", 0)); } ;
 
 words : /* empty */ { $$ = NULL; }
-      | words WORD { $$ = nappend($1, nscalar($2, 0)); } ;
+      | words word_part { $$ = nappend($1, $2); } ;
+
+word_part : WORD { $$ = nscalar($1, 0); }
+          | ASSIGN { $$ = nscalar("=", 0); }
+          | COLON { $$ = nscalar(":", 0); }
+          | PIPE { $$ = nscalar("|", 0); } ;
 
 lines : /* empty */ { $$ = NULL; }
       | lines CMD NEWLINE { $$ = nappend($1, nscalar($2, '|')); }
