@@ -17,6 +17,7 @@ extern int sh_skip;
 // Functions for grammar actions
 int sh_token_word(const char* text);
 void* sh_cmd_cd(char* dir);
+void* sh_cmd_chroot(char* dir);
 void* sh_cmd_exit();
 void* sh_cmd_exec(Node** args, ShRedir *redirects);
 

@@ -1,3 +1,4 @@
+#define _DEFAULT_SOURCE
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -72,6 +73,18 @@ void* sh_cmd_cd(char* dir) {
     if (!path) path = getenv("HOME");
     if (path && chdir(path) != 0) {
         fprintf(stderr, "cd: %s: %s\n", path, strerror(errno));
+        sh_last_status = 1;
+    } else {
+        sh_last_status = 0;
+    }
+    if (dir) free(dir);
+    return NULL;
+}
+
+void* sh_cmd_chroot(char* dir) {
+    if (sh_skip) return NULL;
+    if (dir && chroot(dir) != 0) {
+        perror("chroot");
         sh_last_status = 1;
     } else {
         sh_last_status = 0;

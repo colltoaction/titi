@@ -1,3 +1,4 @@
+#define _DEFAULT_SOURCE
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -9,9 +10,6 @@ extern int sh_parse();
 extern void *sh__scan_string(const char *);
 extern int sh_lex_destroy();
 
-void sh_error(const char *s) {
-    fprintf(stderr, "sh: %s\n", s);
-}
 
 // Helper to process a command string
 void process_command(const char *cmd) {

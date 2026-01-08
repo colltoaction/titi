@@ -19,7 +19,7 @@ void sh_error(const char *s);
 }
 
 %token <str> WORD
-%token CD EXIT NEWLINE
+%token CD CHROOT EXIT NEWLINE
 %token SE_SEMI SH_AND SH_OR SH_GT SH_GTGT SH_SEMI
 
 %type <list> args
@@ -49,6 +49,7 @@ term : command { $$ = $1; }
 
 command : CD WORD { $$ = sh_cmd_cd($2); }
         | CD { $$ = sh_cmd_cd(NULL); }
+        | CHROOT WORD { $$ = sh_cmd_chroot($2); }
         | EXIT { $$ = sh_cmd_exit(); }
         | args redirects { $$ = sh_cmd_exec($1, (ShRedir*)$2); }
         ;

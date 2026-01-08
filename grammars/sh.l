@@ -22,6 +22,7 @@
 ">"               return SH_SH_GT;
 ">>"              return SH_SH_GTGT;
 "cd"              return SH_CD;
+"chroot"          return SH_CHROOT;
 "exit"            return SH_EXIT;
 \"([^"\\]|\\.)*\" {
                     char *s = u_unquote(sh_text, sh_leng);
