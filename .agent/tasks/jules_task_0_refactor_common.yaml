@@ -1,0 +1,213 @@
+---
+title: "Refactor Common Patterns for Bootstrap Tasks"
+priority: critical
+estimated_effort: 2-3 hours
+dependencies: []
+execute_first: true
+
+description: |
+  This preparatory refactoring task extracts common patterns and creates helper functions
+  that will simplify the implementation of Tasks 1-5. By establishing clean abstractions
+  and utilities first, the subsequent tasks become more straightforward.
+
+current_state: |
+  - Multiple parsers with similar patterns in src/core/main.c
+  - Action handlers in src/run/run_util.c have duplicated shell execution code
+  - No common utilities for process execution, error handling, or AST manipulation
+  - Grammar files follow similar patterns but lack shared infrastructure
+
+objectives:
+  - Extract common parser integration patterns
+  - Create shared execution utilities (shell, make, titi)
+  - Establish AST manipulation helpers
+  - Create grammar testing framework
+  - Add error handling utilities
+  - Document code organization patterns
+
+refactoring_tasks:
+
+  1_execution_utilities:
+    description: "Create common execution helpers used by Run Language and Shell"
+    files_to_create:
+      - src/core/exec_util.c
+      - src/core/exec_util.h
+    
+    functions_to_implement:
+      - exec_shell_command(cmd, args[], env[], cwd) -> ExecResult
+      - exec_make_target(target, makefile, cwd) -> ExecResult
+      - exec_titi_process(args[], input_yaml) -> ExecResult
+      - capture_output(fd) -> char*
+      - set_working_directory(path) -> int
+    
+    benefits:
+      - Eliminates duplication between src/sh/sh_util.c and src/run/run_util.c
+      - Provides consistent error handling
+      - Simplifies Task 2 (Run Language Execution)
+      - Simplifies Task 4 (Stage 2 Self-Hosting)
+
+  2_ast_utilities:
+    description: "Create AST manipulation helpers for grammar work"
+    files_to_create:
+      - src/core/ast_util.c
+      - src/core/ast_util.h
+    
+    functions_to_implement:
+      - ast_find_node(root, type, name) -> Node*
+      - ast_get_string(node, key) -> char*
+      - ast_get_list(node, key) -> NodeList
+      - ast_validate_structure(node, schema) -> bool
+      - ast_to_yaml_string(node) -> char*
+    
+    benefits:
+      - Simplifies Task 1 (Run Language Grammar)
+      - Makes parser testing easier
+      - Provides consistent AST access patterns
+
+  3_parser_framework:
+    description: "Extract common parser registration and testing patterns"
+    files_to_create:
+      - src/core/parser_registry.c
+      - src/core/parser_registry.h
+      - tests/parser_test_framework.c
+    
+    functions_to_implement:
+      - register_parser(name, parse_fn, scan_fn, destroy_fn)
+      - run_all_parsers(input) -> ParseResult
+      - test_parser(parser_name, input, expected_output)
+      - compare_ast(ast1, ast2) -> bool
+    
+    benefits:
+      - Simplifies adding new parsers
+      - Makes Task 1 easier (adding categorical grammar)
+      - Provides testing infrastructure for all tasks
+
+  4_error_handling:
+    description: "Standardize error reporting and recovery"
+    files_to_create:
+      - src/core/error_util.c
+      - src/core/error_util.h
+    
+    functions_to_implement:
+      - error_report(level, component, message, ...)
+      - error_context_push(context)
+      - error_context_pop()
+      - error_get_last() -> ErrorInfo*
+    
+    benefits:
+      - Consistent error messages across all parsers
+      - Better debugging for all tasks
+      - Simplifies error handling in Task 2 and Task 4
+
+  5_build_helpers:
+    description: "Create utilities for build system interaction"
+    files_to_create:
+      - src/core/build_util.c
+      - src/core/build_util.h
+    
+    functions_to_implement:
+      - build_compile_file(source, output, flags[])
+      - build_link_binary(objects[], output, libs[])
+      - build_run_make(target, makefile, vars[])
+      - build_check_dependencies(files[]) -> bool
+    
+    benefits:
+      - Simplifies Task 3 (Stage 1 Tools)
+      - Simplifies Task 4 (Stage 2 Self-Hosting)
+      - Provides consistent build operations
+
+files_to_modify:
+  - mk/config.mk: Add new utility sources to SRCS
+  - mk/rules.mk: Add build rules for utilities
+  - src/core/main.c: Use parser_registry instead of manual dispatch
+  - src/run/run_util.c: Use exec_util instead of system()
+  - src/sh/sh_util.c: Use exec_util for command execution
+
+implementation_plan:
+  phase_1_extraction:
+    - Identify common patterns in existing code
+    - Extract shell execution from src/sh/sh_util.c
+    - Extract AST access from various parsers
+    - Create initial utility files
+  
+  phase_2_consolidation:
+    - Move duplicated code to utilities
+    - Update existing code to use utilities
+    - Add error handling
+    - Add documentation
+  
+  phase_3_testing:
+    - Create test cases for each utility
+    - Verify existing functionality still works
+    - Add parser test framework
+    - Document usage patterns
+
+test_cases:
+  exec_util_tests:
+    - Test shell command execution
+    - Test output capture
+    - Test error handling
+    - Test working directory changes
+  
+  ast_util_tests:
+    - Test AST navigation
+    - Test node finding
+    - Test YAML serialization
+    - Test validation
+  
+  parser_registry_tests:
+    - Test parser registration
+    - Test parser dispatch
+    - Test error propagation
+  
+  integration_tests:
+    - Verify all existing parsers still work
+    - Verify shell execution still works
+    - Verify make execution still works
+
+acceptance_criteria:
+  - All utility functions implemented and tested
+  - Existing code refactored to use utilities
+  - No regression in functionality
+  - Code duplication reduced by >50%
+  - Clear documentation for each utility
+  - All tests pass
+  - Tasks 1-5 can reference these utilities
+
+benefits_for_other_tasks:
+  task_1_run_language_grammar:
+    - Use ast_util for grammar tree manipulation
+    - Use parser_registry for integration
+    - Use test framework for validation
+  
+  task_2_run_language_execution:
+    - Use exec_util for all command execution
+    - Use error_util for consistent error handling
+    - Eliminates need to write execution code from scratch
+  
+  task_3_stage1_tools:
+    - Use build_util for compilation
+    - Use exec_util for tool invocation
+    - Use parser_registry for lex/yacc integration
+  
+  task_4_stage2_selfhost:
+    - Use build_util for rebuild process
+    - Use exec_util for bootstrapped tool invocation
+    - Use test framework for verification
+  
+  task_5_chyp_integration:
+    - Use ast_util for YAML processing
+    - Use parser_registry for ChyP parser
+    - Use exec_util for proof verification
+
+code_quality_improvements:
+  - Reduced duplication: ~500 lines eliminated
+  - Better error messages: Consistent format
+  - Easier testing: Framework in place
+  - Clearer separation: Utilities vs. application logic
+  - Better documentation: Each utility documented
+
+references:
+  - src/sh/sh_util.c: Shell execution patterns to extract
+  - src/core/main.c: Parser dispatch to refactor
+  - src/run/run_util.c: Action execution to improve
+  - node.c, node_ops.c: AST patterns to extend
