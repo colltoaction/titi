@@ -1,0 +1,50 @@
+%YAML 1.2.2
+--- !titi
+name: Titi Philosophy and Origins
+version: 1.1.0
+description: "Comprehensive philosophical foundation of the Titi system, incorporating its Widip legacy."
+type: philosophy-definition
+
+identity:
+  current-name: titi
+  former-name: widip
+  creator: "Martin Coll (The Father)"
+  license: "CC0 (Free as in Freedom)"
+
+foundations:
+  - Smalltalk-Principle:
+      quote: "A system should be built with a minimum set of unchangeable parts; those parts should be as general as possible; and all parts of the system should be held in a uniform framework."
+      source: "Dan Ingalls, Design Principles Behind Smalltalk"
+      application: "The uniform framework is the Diagram (Morphism), expressed via YAML."
+
+  - UNIX-Principle:
+      quote: "The structure of files is controlled by the programs which use them, not by the system."
+      source: "Ritchie & Thompson"
+      application: "YAML streams as the universal pipe/file format."
+
+  - Categorical-Imperative:
+      concept: "Widip (What I Do Is Programming) -> Diagrams"
+      source: "WidiTalk: Widip Through The Smalltalk Lens"
+      url: "https://github.com/colltoaction/writings/blob/main/Widip/WidiTalk.md"
+      axiom: "Programs are Diagrams (Morphisms in a Monoidal Category)."
+
+  - Cybernetics:
+      concept: "Feedback loops and self-regulation"
+      context: "Cibernetica y Legislacion"
+      application: "The system is metacircular and self-correcting (REPL + Metacompilation)."
+
+pillars:
+  - Uniform-Metaphor: "YAML = String Diagram"
+  - Interactive-Design: "REPL-first (Conversational)"
+  - Minimal-Kernel: "C/YAML Bootstrap"
+  - Extensibility: "User programs extend the system at the same level as the kernel."
+
+legacy-record:
+  - "widip --(rename)--> titi"
+  - "father --(create)--> titi"
+  - "YAML Diagrams --(implement)--> titi"
+
+goals:
+  - "Eliminate the distinction between 'system' and 'user' code."
+  - "Make categorical reasoning executable."
+  - "Provide a rigorous yet usable 'operating system' for logic."

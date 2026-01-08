@@ -1,0 +1,14 @@
+generators:
+  f: { dom: 2, cod: 1 }
+  g: { dom: 1, cod: 2 }
+
+let:
+  a: "g * h ; h * f"
+
+rules:
+  assoc:
+    lhs: "f * id ; f"
+    rhs: "id * f ; f"
+  bialg:
+    lhs: "f ; g"
+    rhs: "g * g ; id * sw * id ; f * f"

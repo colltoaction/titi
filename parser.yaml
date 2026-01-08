@@ -1,0 +1,80 @@
+%YAML 1.2.2
+--- !titi
+name: YAML Parser Implementation
+version: 1.2.2
+description: Metacircular YAML parser defined in YAML
+spec-version: 1.2.2
+implementation: titi-metacircular
+self-hosting: true
+
+lexer-space: " "
+lexer-tab: "\t"
+lexer-newline: "\n"
+lexer-sequence-entry: "-"
+lexer-mapping-value: ":"
+lexer-comment: "#"
+lexer-anchor: "&"
+lexer-alias: "*"
+lexer-tag: "!"
+lexer-document-start: "---"
+lexer-document-end: "..."
+lexer-flow-seq-start: "["
+lexer-flow-seq-end: "]"
+lexer-flow-map-start: "{"
+lexer-flow-map-end: "}"
+
+token-directive: directive-line
+token-doc-start: document-start-marker
+token-doc-end: document-end-marker
+token-anchor: anchor-name
+token-alias: alias-name
+token-tag: tag-handle
+token-scalar: scalar-value
+token-seq-entry: sequence-entry-indicator
+token-colon: mapping-value-indicator
+token-comma: collection-separator
+token-newline: line-break
+token-indent: indentation-increase
+token-dedent: indentation-decrease
+token-eof: end-of-file
+
+grammar-stream: "stream -> document* EOF"
+grammar-document: "document -> directive* DOC_START? node DOC_END?"
+grammar-node: "node -> properties? content"
+grammar-properties: "properties -> (anchor | tag)*"
+grammar-scalar: "scalar -> plain | quoted | literal | folded"
+grammar-sequence-block: "SEQ_ENTRY node (NEWLINE SEQ_ENTRY node)*"
+grammar-sequence-flow: "LBRACKET node? (COMMA node)* RBRACKET"
+grammar-mapping-block: "key COLON value (NEWLINE key COLON value)*"
+grammar-mapping-flow: "LBRACE pair? (COMMA pair)* RBRACE"
+
+state-block-in: block-collection-indented
+state-block-out: block-collection-outdented
+state-flow-in: flow-collection-inside
+state-flow-out: flow-collection-outside
+
+action-parse-scalar: read-characters then apply-escapes then create-node
+action-parse-sequence: expect-start then parse-items then expect-end
+action-parse-mapping: expect-start then parse-pairs then expect-end
+action-parse-pair: parse-key then expect-colon then parse-value
+
+node-type-scalar: leaf
+node-type-sequence: collection
+node-type-mapping: collection
+
+output-format: abstract-syntax-tree
+output-preserve-anchors: true
+output-preserve-tags: true
+output-preserve-comments: true
+
+error-on-syntax: report-and-halt
+error-on-indent: report-and-halt
+error-on-tag: report-and-continue
+
+indentation-track: true
+indentation-emit-indent: when-increase
+indentation-emit-dedent: when-decrease
+indentation-base-level: 0
+
+bootstrap-file: prompt
+metacircular: true
