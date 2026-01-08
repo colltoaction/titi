@@ -21,6 +21,3 @@ void b_error(const char *s) {
     fprintf(stderr, "BNF Error: %s\n", s); 
 }
 
-void sh_error(const char *s) { 
-    fprintf(stderr, "SHELL Error: %s\n", s); 
-}
