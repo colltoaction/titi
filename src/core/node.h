@@ -22,12 +22,15 @@ typedef union NodeUnion {
     char *str;
     struct Node *node;
     struct Node **list;
+    void *ptr; // Generic pointer for extensions
+    int num;   // Generic integer
 } NodeUnion;
 
 #define Y_STYPE NodeUnion
 #define J_STYPE NodeUnion
 #define L_STYPE NodeUnion
 #define M_STYPE NodeUnion
+#define SH_STYPE NodeUnion
 
 extern Node *root;
 

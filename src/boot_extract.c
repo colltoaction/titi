@@ -7,7 +7,7 @@ char* prefixes[] = {
     "y_", "j_", "l_", "m_", "b_", "nappend", "nscalar", "nnull", "nmap", "nseq", 
     "nconcat", "ndoc", "nalias", "napply", "nnew", "y_item_append", "y_list_concat",
     "m_rule_create", "jscalar", "nlscalar", "u_dup", "u_trim", "u_unquote", "strdup",
-    "return", "BEGIN", "NULL", "yyless"
+    "return", "BEGIN", "NULL", "yyless", "sh_", "exit"
 };
 
 void process_shared_action(char *line, char *p, int is_grammar, int first) {
@@ -25,7 +25,8 @@ void process_shared_action(char *line, char *p, int is_grammar, int first) {
     if (act) {
         char *check = act;
         while (check > p && isspace(check[-1])) check--;
-        if (check > p && (check[-1] == '{' || check[-1] == '|' || check[-1] == '(' || check[-1] == ',' || check[-1] == '?' || check[-1] == ':' || check[-1] == '=')) { 
+        // Added '"' to the exclude list to protect flex patterns like "exit"
+        if (check > p && (check[-1] == '{' || check[-1] == '|' || check[-1] == '(' || check[-1] == ',' || check[-1] == '?' || check[-1] == ':' || check[-1] == '=' || check[-1] == '"')) {
             printf("%s", p); return; 
         }
 
@@ -73,10 +74,6 @@ void process_shared_action(char *line, char *p, int is_grammar, int first) {
                 
                 // New Strategy:
                 // Scan for last semicolon.
-                // If found, split. `PRE; val = LAST;`
-                // If not found, `val = ACT;`
-                
-                // We need to find the split point.
                 char *last_semi = strrchr(act, ';');
                 if (strstr(act, "return ")) {
                      printf("%.*s { %s }", (int)(s - p), p, act);
