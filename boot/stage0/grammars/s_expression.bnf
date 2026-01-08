@@ -1,0 +1,31 @@
+; S-Expression Grammar
+; Fundamental syntax for LISP-like data structures and code
+
+s_expression ::= 
+    atom 
+  | list 
+  | quote
+
+; --- Lists ---
+list ::= "(" members ")"
+
+members ::= s_expression*
+
+; --- Atoms ---
+atom ::= 
+    symbol 
+  | number 
+  | string
+
+symbol ::= IDENTIFIER
+number ::= NUMBER
+string ::= STRING
+
+; --- Quoting ---
+quote ::= "'" s_expression
+
+; --- Tokens ---
+IDENTIFIER ::= [a-zA-Z_+\-*\/<=>!&][a-zA-Z0-9_+\-*\/<=>!&?]*
+NUMBER     ::= [0-9]+
+STRING     ::= '"' [^"]* '"'
+WHITESPACE ::= [ \t\n\r]+

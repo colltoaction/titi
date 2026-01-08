@@ -7,10 +7,6 @@ LEX = flex
 YACC = bison
 
 # Generated files directory
-GEN_DIR = gen
-$(GEN_DIR):
-	mkdir -p $(GEN_DIR)
-
 # PCF Parser (generated from grammars)
 PCF_LEX = $(GEN_DIR)/pcf.lex.c
 PCF_YACC = $(GEN_DIR)/pcf.tab.c
@@ -21,6 +17,17 @@ $(PCF_LEX): grammars/pcf.l $(PCF_YACC_H) | $(GEN_DIR)
 
 $(PCF_YACC) $(PCF_YACC_H): grammars/pcf.y | $(GEN_DIR)
 	$(YACC) -d $< -o $(PCF_YACC)
+
+# Shell Parser (generated)
+SH_LEX = $(GEN_DIR)/sh.lex.c
+SH_YACC = $(GEN_DIR)/sh.tab.c
+SH_YACC_H = $(GEN_DIR)/sh.tab.h
+
+$(SH_LEX): grammars/sh.l $(SH_YACC_H) | $(GEN_DIR)
+	$(LEX) -o $@ $<
+
+$(SH_YACC) $(SH_YACC_H): grammars/sh.y | $(GEN_DIR)
+	$(YACC) -d $< -o $(SH_YACC) --name-prefix=sh_
 
 # Core bootstrap utilities
 CORE_DIR = core
@@ -97,8 +104,27 @@ $(ICE40_DIR)/titi_uart_blink: $(ICE40_DIR)/titi_uart_blink.c
 # QEMU target
 qemu: $(QEMU_BINS)
 
-$(QEMU_DIR)/titi_qemu.bin: $(QEMU_DIR)/boot.S $(QEMU_DIR)/kernel.c $(QEMU_DIR)/linker.ld
-	$(MAKE) -C $(QEMU_DIR)
+# Shell Objects for QEMU
+# Using sh_grammar.c (Categorical Grammar) instead of Bison
+SH_OBJS = $(CORE_DIR)/sh_grammar.o $(CORE_DIR)/automata.o $(CORE_DIR)/mini_libc.o
+
+QEMU_CFLAGS = -march=rv32im -mabi=ilp32 -mcmodel=medany -ffreestanding -nostartfiles -nodefaultlibs -Itargets/qemu/include -Icore -I../../src/core -Igen
+
+$(CORE_DIR)/sh_grammar.o: $(CORE_DIR)/sh_grammar.c | $(GEN_DIR)
+	riscv64-unknown-elf-gcc $(QEMU_CFLAGS) -c $< -o $@
+
+$(CORE_DIR)/automata.o: $(CORE_DIR)/automata.c | $(GEN_DIR)
+	riscv64-unknown-elf-gcc $(QEMU_CFLAGS) -c $< -o $@
+
+$(CORE_DIR)/mini_libc.o: $(CORE_DIR)/mini_libc.c | $(GEN_DIR)
+	riscv64-unknown-elf-gcc $(QEMU_CFLAGS) -c $< -o $@
+
+$(QEMU_DIR)/titi_qemu.elf: $(QEMU_DIR)/riscv_boot.S $(QEMU_DIR)/kernel.c $(QEMU_DIR)/linker.ld $(SH_OBJS)
+	riscv64-unknown-elf-gcc $(QEMU_CFLAGS) -T $(QEMU_DIR)/linker.ld -o $@ \
+	$(QEMU_DIR)/riscv_boot.S $(QEMU_DIR)/kernel.c $(SH_OBJS) -lgcc
+
+$(QEMU_DIR)/titi_qemu.bin: $(QEMU_DIR)/titi_qemu.elf
+	riscv64-unknown-elf-objcopy -O binary $< $@
 
 # NVIDIA Target
 nvidia: $(NVIDIA_BINS)
@@ -117,7 +143,7 @@ titi: $(ICE40_DIR)/titi_uart_blink
 
 # Run Titi in QEMU
 qrun: qemu
-	$(MAKE) -C $(QEMU_DIR) run
+	qemu-system-riscv32 -M virt -bios none -kernel $(QEMU_DIR)/titi_qemu.elf -nographic
 
 # Grammar-driven QEMU boot
 qboot: core qemu
@@ -138,5 +164,6 @@ flash: core ice40
 	@echo "# To flash the board, run: iceprog $(ICE40_DIR)/blink.bin"
 
 clean:
-	rm -f $(ALL_BINS) $(ICE40_DIR)/*.bin
-	rm -rf $(GEN_DIR)
+	rm -f $(ALL_BINS) $(ICE40_DIR)/*.bin $(QEMU_DIR)/*.elf $(QEMU_DIR)/*.bin
+	rm -rf $(GEN_DIR) $(CORE_DIR)/*.o
+

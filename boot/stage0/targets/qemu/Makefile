@@ -1,29 +1,32 @@
-# QEMU Target for Titi
+# QEMU Target for Titi (RISC-V)
 # Part of Titi Stage 0 Bootstrap
 
-CC = gcc
-CFLAGS = -Wall -Wextra -pedantic -std=c11 -ffreestanding -nostdlib -m32
-LD = ld
-LDFLAGS = -T linker.ld -m elf_i386
+# Toolchain
+CC = riscv64-unknown-elf-gcc
+LD = riscv64-unknown-elf-ld
 
-BINS = titi_qemu.bin
+# Flags for RV32I (Base Integer Instruction Set)
+CFLAGS = -Wall -Wextra -pedantic -std=c11 -ffreestanding -nostdlib -march=rv32i -mabi=ilp32
+LDFLAGS = -T riscv.ld -nostdlib
+
+BINS = titi_qemu.elf
 
 .PHONY: all run clean
 
 all: $(BINS)
 
-titi_qemu.bin: boot.o kernel.o
-	$(LD) $(LDFLAGS) boot.o kernel.o -o $@
+titi_qemu.elf: riscv_boot.o kernel.o
+	$(CC) $(CFLAGS) $(LDFLAGS) riscv_boot.o kernel.o -o $@
 
-boot.o: boot.S
-	$(CC) $(CFLAGS) -c boot.S -o $@
+riscv_boot.o: riscv_boot.S
+	$(CC) $(CFLAGS) -c riscv_boot.S -o $@
 
 kernel.o: kernel.c
 	$(CC) $(CFLAGS) -c kernel.c -o $@
 
-run: titi_qemu.bin
-	@echo "# Booting Titi to QEMU..."
-	qemu-system-i386 -kernel titi_qemu.bin -nographic -serial stdio
+run: titi_qemu.elf
+	@echo "# Booting Titi to QEMU (RISC-V)..."
+	qemu-system-riscv32 -machine virt -bios none -kernel titi_qemu.elf -nographic
 
 clean:
 	rm -f *.o $(BINS)

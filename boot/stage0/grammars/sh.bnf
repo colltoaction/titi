@@ -14,7 +14,7 @@ pipeline ::= command ('|' command)*
 
 command ::= simple_command | compound_command
 
-simple_command ::= cmd_word (cmd_suffix)?
+simple_command ::= cmd_word (cmd_suffix)? { exec_cmd }
 
 cmd_word ::= IDENTIFIER
 cmd_suffix ::= (IDENTIFIER | redirect)+

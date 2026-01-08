@@ -1,0 +1,61 @@
+; RISC-V RV32I Base Integer ISA Grammar
+
+program ::= instruction*
+
+instruction ::= label? opcode operands? newline
+
+label ::= IDENTIFIER ":"
+
+opcode ::= r_type | i_type | s_type | b_type | u_type | j_type | sys_type
+
+; --- Instruction Formats ---
+
+; R-Type: reg, reg, reg
+r_type ::= "ADD" | "SUB" | "SLL" | "SLT" | "SLTU" | "XOR" | "SRL" | "SRA" | "OR" | "AND"
+
+; I-Type: reg, reg, imm
+i_type ::= "JALR" | "LB" | "LH" | "LW" | "LBU" | "LHU" | "ADDI" | "SLTI" | "SLTIU" 
+         | "XORI" | "ORI" | "ANDI" | "SLLI" | "SRLI" | "SRAI"
+
+; S-Type: reg, reg, imm (Store)
+s_type ::= "SB" | "SH" | "SW"
+
+; B-Type: reg, reg, label/imm (Branch)
+b_type ::= "BEQ" | "BNE" | "BLT" | "BGE" | "BLTU" | "BGEU"
+
+; U-Type: reg, imm (Upper Immediate)
+u_type ::= "LUI" | "AUIPC"
+
+; J-Type: reg, label/imm (Jump)
+j_type ::= "JAL"
+
+; System Instructions
+sys_type ::= "ECALL" | "EBREAK" | "FENCE"
+
+; --- Operands ---
+
+operands ::= operand ("," operand)*
+
+operand ::= register | immediate | memory_offset | symbol
+
+register ::= "x0"  | "x1"  | "x2"  | "x3"  | "x4"  | "x5"  | "x6"  | "x7"
+           | "x8"  | "x9"  | "x10" | "x11" | "x12" | "x13" | "x14" | "x15"
+           | "x16" | "x17" | "x18" | "x19" | "x20" | "x21" | "x22" | "x23"
+           | "x24" | "x25" | "x26" | "x27" | "x28" | "x29" | "x30" | "x31"
+           ; ABI Names
+           | "zero" | "ra" | "sp" | "gp" | "tp" | "t0" | "t1" | "t2"
+           | "s0"   | "s1" | "a0" | "a1" | "a2" | "a3" | "a4" | "a5"
+           | "a6"   | "a7" | "s2" | "s3" | "s4" | "s5" | "s6" | "s7"
+           | "s8"   | "s9" | "s10" | "s11" | "t3" | "t4" | "t5" | "t6"
+           | "fp"
+
+immediate ::= NUMBER | hex_number
+
+hex_number ::= "0x" [0-9A-Fa-f]+
+
+symbol ::= IDENTIFIER
+
+; For Load/Store: offset(base)
+memory_offset ::= immediate "(" register ")"
+
+newline ::= "\n"

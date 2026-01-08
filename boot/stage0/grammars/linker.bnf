@@ -1,0 +1,74 @@
+; GNU Linker Script Grammar (Simplified)
+
+script ::= command*
+
+command ::= 
+    memory_command
+  | sections_command
+  | symbol_assignment
+  | entry_command
+  | output_format_command
+  | output_arch_command
+
+; --- MEMORY Command ---
+memory_command ::= "MEMORY" "{" memory_spec* "}"
+
+memory_spec ::= IDENTIFIER attributes? ":" "ORIGIN" "=" expr "," "LENGTH" "=" expr
+
+attributes ::= "(" attribute_list ")"
+attribute_list ::= [rxwlat!]*
+
+; --- SECTIONS Command ---
+sections_command ::= "SECTIONS" "{" section_spec* "}"
+
+section_spec ::= 
+    section_name_pattern absolute_address? ":" section_details
+  | symbol_assignment
+
+section_name_pattern ::= IDENTIFIER | "." IDENTIFIER
+
+absolute_address ::= expr
+
+section_details ::= "{" input_section_spec* "}" region_alias?
+
+input_section_spec ::= 
+    keep_statement
+  | file_section_pattern
+  | PROVIDE_hidden
+
+keep_statement ::= "KEEP" "(" file_section_pattern ")"
+
+file_section_pattern ::= 
+    "*" "(" section_name_pattern ")"
+  | IDENTIFIER "(" section_name_pattern ")"
+
+region_alias ::= ">" IDENTIFIER
+
+PROVIDE_hidden ::= "PROVIDE_HIDDEN" "(" symbol_assignment ")"
+
+; --- Assignments & Commands ---
+symbol_assignment ::= IDENTIFIER "=" expr ";"
+entry_command ::= "ENTRY" "(" IDENTIFIER ")" ";"
+output_format_command ::= "OUTPUT_FORMAT" "(" STRING ")" ";"
+output_arch_command ::= "OUTPUT_ARCH" "(" IDENTIFIER ")" ";"
+
+; --- Expressions ---
+expr ::= 
+    term
+  | expr "+" term
+  | expr "-" term
+  | "ALIGN" "(" expr ")"
+
+term ::= 
+    NUMBER
+  | HEX_NUMBER
+  | IDENTIFIER
+  | "." 
+
+; --- Tokens ---
+IDENTIFIER ::= [a-zA-Z_][a-zA-Z0-9_.]*
+HEX_NUMBER ::= "0x" [0-9A-Fa-f]+
+NUMBER ::= [0-9]+
+STRING ::= '"' [^"]* '"'
+
+; Whitespace ignored
