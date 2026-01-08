@@ -57,3 +57,14 @@ void sh_cmd_exec(Node** args) {
     // But since this is a shell command execution, we might want to free args here if we own them?
     // The parser creates them.
 }
+
+Node* sh_cmd_create(char* cmd, NodeList args) {
+    Node *n = nnew(N_MAP);
+    n->children = nappend(n->children, nscalar("cmd", ':'));
+    n->children = nappend(n->children, nscalar(cmd, '"'));
+    
+    n->children = nappend(n->children, nscalar("args", ':'));
+    n->children = nappend(n->children, nseq(args, 0));
+    
+    return n;
+}

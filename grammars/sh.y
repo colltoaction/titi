@@ -17,24 +17,37 @@ void sh_error(const char *s);
 %token <str> WORD
 %token CD EXIT NEWLINE
 
-%type <list> args
+%type <node> script item command
+%type <list> items args
 
-%start line
+%start script
 
 %%
 
-line : /* empty */
-     | command NEWLINE { return 1; }
-     | NEWLINE { return 0; }
-     ;
+script : items { root = nseq($1, 0); } ;
 
-command : CD WORD { sh_cmd_cd($2); }
-        | CD { sh_cmd_cd(NULL); }
-        | EXIT { exit(0); }
-        | args { sh_cmd_exec($1); }
+items : /* empty */ { $$ = NULL; }
+      | items item { if ($2) $$ = nappend($1, $2); else $$ = $1; } ;
+
+item : command NEWLINE { $$ = $1; }
+     | NEWLINE { $$ = NULL; } ;
+
+command : CD WORD { 
+            NodeList args = nappend(NULL, nscalar($2, 0));
+            $$ = sh_cmd_create("cd", args); 
+        }
+        | CD { 
+            $$ = sh_cmd_create("cd", NULL); 
+        }
+        | EXIT { 
+            $$ = sh_cmd_create("exit", NULL); 
+        }
+        | WORD args { 
+            $$ = sh_cmd_create($1, $2); 
+        }
         ;
 
-args : WORD { $$ = nappend(NULL, nscalar($1, 0)); }
+args : /* empty */ { $$ = NULL; }
      | args WORD { $$ = nappend($1, nscalar($2, 0)); }
      ;
 

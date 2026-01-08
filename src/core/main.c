@@ -26,9 +26,9 @@ extern int m_parse();
 extern void *m__scan_string(const char *);
 extern int m_lex_destroy();
 
-extern int b_parse();
-extern void *b__scan_string(const char *);
-extern int b_lex_destroy();
+extern int sh_parse();
+extern void *sh__scan_string(const char *);
+extern int sh_lex_destroy();
 
 // Error handlers are now in their respective directories
 extern void y_error(const char *s);
@@ -36,6 +36,7 @@ extern void j_error(const char *s);
 extern void l_error(const char *s);
 extern void m_error(const char *s);
 extern void b_error(const char *s);
+extern void sh_error(const char *s);
 
 int run_parsers(const char *input) {
     root = NULL;
@@ -62,6 +63,11 @@ int run_parsers(const char *input) {
     b__scan_string(input);
     if (b_parse() == 0 && root) { b_lex_destroy(); return 0; }
     b_lex_destroy();
+
+    root = NULL;
+    sh__scan_string(input);
+    if (sh_parse() == 0 && root) { sh_lex_destroy(); return 0; }
+    sh_lex_destroy();
 
     return 1;
 }
