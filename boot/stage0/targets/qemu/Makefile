@@ -6,7 +6,10 @@ CC = riscv64-unknown-elf-gcc
 LD = riscv64-unknown-elf-ld
 
 # Flags for RV32I (Base Integer Instruction Set)
-CFLAGS = -Wall -Wextra -pedantic -std=c11 -ffreestanding -nostdlib -march=rv32i -mabi=ilp32
+
+# Includes
+CFLAGS = -Wall -Wextra -pedantic -std=c11 -ffreestanding -nostdlib -march=rv32im \
+         -I. -Iinclude -I../../core -mabi=ilp32
 LDFLAGS = -T riscv.ld -nostdlib
 
 BINS = titi_qemu.elf
@@ -15,14 +18,24 @@ BINS = titi_qemu.elf
 
 all: $(BINS)
 
-titi_qemu.elf: riscv_boot.o kernel.o
-	$(CC) $(CFLAGS) $(LDFLAGS) riscv_boot.o kernel.o -o $@
+# Kernel Sources (Static/Supercompiled)
+SRCS = riscv_boot.S kernel_static.c ../../core/sh_static_runtime.c ../../core/mini_libc.c
 
-riscv_boot.o: riscv_boot.S
-	$(CC) $(CFLAGS) -c riscv_boot.S -o $@
+# Supercompiler Generator
+GENERATOR_SRC = ../../supercompiler/generator.c ../../core/automata.c
+GENERATOR = ../../supercompiler/generator
 
-kernel.o: kernel.c
-	$(CC) $(CFLAGS) -c kernel.c -o $@
+$(GENERATOR): $(GENERATOR_SRC)
+	$(CC) -O2 -o $@ $(GENERATOR_SRC) -I../../core -I../../../../src/core -I../../gen
+
+sh_static.h: $(GENERATOR)
+	$(GENERATOR) > $@
+
+titi_qemu.elf: $(SRCS) sh_static.h riscv.ld
+	$(CC) $(CFLAGS) $(LDFLAGS) $(SRCS) -o $@
+
+# Old Dynamic Target (Reference)
+# SRCS_DYN = riscv_boot.S kernel.c ../../core/sh_grammar.c ../../core/automata.c ../../core/mini_libc.co $@
 
 run: titi_qemu.elf
 	@echo "# Booting Titi to QEMU (RISC-V)..."

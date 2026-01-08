@@ -1,6 +1,6 @@
 #include "mini_libc.h"
 #include <stdbool.h>
-// Include the generated tables
+// Include the generated tables (expecting via -I path or local)
 #include "sh_static.h"
 
 // Re-definitions consistent with automata.h

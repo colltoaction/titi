@@ -14,7 +14,7 @@ RV_CFLAGS = -march=rv32i -mabi=ilp32 -mcmodel=medany -ffreestanding -nostartfile
 # Firmware Objects
 # FW_SRCS = start.S ../qemu/kernel.c ../../core/sh_grammar.c ../../core/automata.c ../../core/mini_libc.c
 # Using Static Shell Runtime (Supercompiled)
-FW_SRCS = start.S ../qemu/kernel.c sh_static_runtime.c ../../core/mini_libc.c
+FW_SRCS = start.S ../qemu/kernel.c ../../core/sh_static_runtime.c ../../core/mini_libc.c
 
 .PHONY: all titi clean synthesis_boot fw synth-soc flash-soc
 
