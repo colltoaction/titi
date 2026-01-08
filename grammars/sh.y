@@ -14,28 +14,48 @@ void sh_error(const char *s);
 %define api.token.prefix {SH_}
 %define api.value.type {union NodeUnion}
 
+%code requires {
+    #include "sh_util.h"
+}
+
 %token <str> WORD
 %token CD EXIT NEWLINE
+%token SE_SEMI SH_AND SH_OR SH_GT SH_GTGT SH_SEMI
 
 %type <list> args
+%type <ptr> redirects command term list line
 
 %start line
 
 %%
 
 line : /* empty */
-     | command NEWLINE { return 1; }
-     | NEWLINE { return 0; }
+     | list NEWLINE { sh_line_done($1); return 1; }
+     | NEWLINE { sh_line_done(NULL); return 0; }
      ;
 
-command : CD WORD { sh_cmd_cd($2); }
-        | CD { sh_cmd_cd(NULL); }
-        | EXIT { exit(0); }
-        | args { sh_cmd_exec($1); }
+list : list SH_SEMI { sh_skip = 0; } term { $$ = NULL; }
+     | list SH_AND { sh_check_and(); } term { $$ = NULL; }
+     | list SH_OR { sh_check_or(); } term { $$ = NULL; }
+     | term { $$ = $1; }
+     ;
+
+term : command { $$ = $1; }
+     ;
+
+command : CD WORD { $$ = sh_cmd_cd($2); }
+        | CD { $$ = sh_cmd_cd(NULL); }
+        | EXIT { $$ = sh_cmd_exit(); }
+        | args redirects { $$ = sh_cmd_exec($1, (ShRedir*)$2); }
         ;
 
 args : WORD { $$ = nappend(NULL, nscalar($1, 0)); }
      | args WORD { $$ = nappend($1, nscalar($2, 0)); }
      ;
+
+redirects : /* empty */ { $$ = NULL; }
+          | redirects SH_GT WORD { $$ = sh_redir_append($1, sh_redir_new(0, $3)); }
+          | redirects SH_GTGT WORD { $$ = sh_redir_append($1, sh_redir_new(1, $3)); }
+          ;
 
 %%
