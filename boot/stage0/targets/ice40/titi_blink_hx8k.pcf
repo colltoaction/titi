@@ -1,0 +1,18 @@
+# Pin constraints for iCE40-HX8K Breakout Board
+# Adjust these based on your specific board
+
+# 12 MHz Clock
+set_io clk J3
+
+# Reset button (active low or high - check your board)
+set_io rst_n K11
+
+# 4 LEDs (adjust pin numbers for your board)
+set_io led[0] B5
+set_io led[1] B4
+set_io led[2] A2
+set_io led[3] A1
+
+# UART
+set_io uart_rx B10
+set_io uart_tx B12

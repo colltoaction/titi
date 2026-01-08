@@ -1,0 +1,18 @@
+# Pin constraints for iCEStick (iCE40-HX1K)
+# Lattice iCEStick Evaluation Board
+
+# 12 MHz Clock
+set_io clk 21
+
+# No reset button on iCEStick, tie to 0 internally
+# set_io rst 
+
+# 5 LEDs on iCEStick (we'll use 4)
+set_io led[0] 99  # LED1 (Red)
+set_io led[1] 98  # LED2 (Red)
+set_io led[2] 97  # LED3 (Red)
+set_io led[3] 96  # LED4 (Red)
+
+# UART (FTDI Channel B)
+set_io uart_rx 9
+set_io uart_tx 8

@@ -1,0 +1,10 @@
+# titi_boot_qemu.yaml - Boot Titi in QEMU
+# Driven by Stage 0 bnf_boot
+
+name: "titi_boot_qemu"
+
+boot:
+  stage0:
+    - init          # maps to fa_init
+    - qemu_build    # Compiles the kernel
+    - qemu_run      # Launches QEMU

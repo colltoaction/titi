@@ -1,0 +1,21 @@
+; i386 ISA Grammar Subset
+; Focused on the instructions used in the QEMU bootstrap kernel
+
+instruction_set ::= instruction*
+
+instruction ::= mnemonic operands?
+
+mnemonic ::= "MOV" | "OUTB" | "INB" | "CALL" | "CLI" | "HLT" | "JMP" | "RET" | "PUSH" | "POP"
+
+operands ::= operand ("," operand)*
+
+operand ::= register | immediate | memory
+
+register ::= "EAX" | "EBX" | "ECX" | "EDX" | "ESI" | "EDI" | "ESP" | "EBP"
+           | "AX" | "BX" | "CX" | "DX"
+           | "AL" | "BL" | "CL" | "DL"
+
+immediate ::= NUMBER
+memory ::= "[" (register | NUMBER) "]"
+
+NUMBER ::= [0-9]+ | "0x"[0-9a-fA-F]+

@@ -1,0 +1,27 @@
+# Compiled binaries
+core/bnf_boot
+targets/ice40/synthesis_boot
+targets/ice40/uart_term
+targets/ice40/titi_uart_blink
+
+# Generated bitstreams and binaries
+*.bin
+*.bit
+*.asc
+*.blif
+*.json
+
+# Build artifacts
+*.o
+*.a
+*.so
+*.dylib
+
+# Log files
+*.log
+
+# Temporary files
+*~
+*.swp
+*.swo
+.DS_Store

@@ -1,0 +1,11 @@
+; NVIDIA RTX Bootstrap Grammar
+; Defines the process of bootstrapping Titi on the available NVIDIA GPU
+
+nvidia_bootstrap ::=
+    init_system
+    compile_nvidia_tools
+    run_rtx_kernel
+
+init_system ::= { fa_init }
+compile_nvidia_tools ::= { nvidia_build }
+run_rtx_kernel ::= { nvidia_run }

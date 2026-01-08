@@ -1,0 +1,11 @@
+; QEMU Bootstrap Grammar
+; Defines the process of booting Titi on QEMU
+
+qemu_bootstrap ::=
+    init_system
+    compile_qemu_kernel
+    launch_qemu
+
+init_system ::= { fa_init }
+compile_qemu_kernel ::= { qemu_build }
+launch_qemu ::= { qemu_run }

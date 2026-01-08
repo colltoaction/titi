@@ -1,0 +1,33 @@
+.version 7.0
+.target sm_50
+.address_size 64
+
+.visible .entry titi_kernel(
+    .param .u64 out_ptr
+)
+{
+    .reg .u64 %rd<2>;
+    .reg .u32 %r<20>;
+    
+    ld.param.u64 %rd1, [out_ptr];
+    
+    // "TITI: - .. - .."
+    mov.u32 %r1, 0x54; st.global.u8 [%rd1], %r1;    // T
+    mov.u32 %r1, 0x49; st.global.u8 [%rd1+1], %r1;  // I
+    mov.u32 %r1, 0x54; st.global.u8 [%rd1+2], %r1;  // T
+    mov.u32 %r1, 0x49; st.global.u8 [%rd1+3], %r1;  // I
+    mov.u32 %r1, 0x3A; st.global.u8 [%rd1+4], %r1;  // :
+    mov.u32 %r1, 0x20; st.global.u8 [%rd1+5], %r1;  //  
+    mov.u32 %r1, 0x2D; st.global.u8 [%rd1+6], %r1;  // -
+    mov.u32 %r1, 0x20; st.global.u8 [%rd1+7], %r1;  //  
+    mov.u32 %r1, 0x2E; st.global.u8 [%rd1+8], %r1;  // .
+    mov.u32 %r1, 0x2E; st.global.u8 [%rd1+9], %r1;  // .
+    mov.u32 %r1, 0x20; st.global.u8 [%rd1+10], %r1; //  
+    mov.u32 %r1, 0x2D; st.global.u8 [%rd1+11], %r1; // -
+    mov.u32 %r1, 0x20; st.global.u8 [%rd1+12], %r1; //  
+    mov.u32 %r1, 0x2E; st.global.u8 [%rd1+13], %r1; // .
+    mov.u32 %r1, 0x2E; st.global.u8 [%rd1+14], %r1; // .
+    mov.u32 %r1, 0x00; st.global.u8 [%rd1+15], %r1; // \0
+    
+    ret;
+}

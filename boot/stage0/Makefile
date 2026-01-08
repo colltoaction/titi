@@ -1,26 +1,142 @@
-# Titi Stage 0 Makefile - FPGA Chainloader
+# Titi Stage 0 Makefile - Modular Bootstrap System
+# Organized by boot stages and target platforms
 
 CC = cc
-CFLAGS = -Wall -Wextra -pedantic -std=c11 -I.
+CFLAGS = -Wall -Wextra -pedantic -std=c11 -I. -Icore -Itargets/ice40 -Igen
+LEX = flex
+YACC = bison
 
-ALL = bnf_boot synthesis_boot uart_term
+# Generated files directory
+GEN_DIR = gen
+$(GEN_DIR):
+	mkdir -p $(GEN_DIR)
 
-all: $(ALL)
+# PCF Parser (generated from grammars)
+PCF_LEX = $(GEN_DIR)/pcf.lex.c
+PCF_YACC = $(GEN_DIR)/pcf.tab.c
+PCF_YACC_H = $(GEN_DIR)/pcf.tab.h
 
-bnf_boot: bnf_boot.c automata.c
+$(PCF_LEX): grammars/pcf.l $(PCF_YACC_H) | $(GEN_DIR)
+	$(LEX) -o $@ $<
+
+$(PCF_YACC) $(PCF_YACC_H): grammars/pcf.y | $(GEN_DIR)
+	$(YACC) -d $< -o $(PCF_YACC)
+
+# Core bootstrap utilities
+CORE_DIR = core
+CORE_BINS = $(CORE_DIR)/bnf_boot
+
+# Target-specific builds
+ICE40_DIR = targets/ice40
+ICE40_BINS = $(ICE40_DIR)/synthesis_boot $(ICE40_DIR)/uart_term $(ICE40_DIR)/titi_uart_blink
+
+QEMU_DIR = targets/qemu
+QEMU_BINS = $(QEMU_DIR)/titi_qemu.bin
+
+NVIDIA_DIR = targets/nvidia
+NVIDIA_BINS = $(NVIDIA_DIR)/synthesis_cuda $(NVIDIA_DIR)/titi_cuda_run
+
+ALL_BINS = $(CORE_BINS) $(ICE40_BINS) $(QEMU_BINS) $(NVIDIA_BINS)
+
+.PHONY: all core ice40 qemu nvidia titi flash clean
+
+all: core ice40 qemu nvidia
+
+# Core bootstrap stage
+core: $(CORE_BINS)
+
+$(CORE_DIR)/bnf_boot: $(CORE_DIR)/bnf_boot.c $(CORE_DIR)/automata.c
 	$(CC) $(CFLAGS) $^ -o $@
 
-synthesis_boot: synthesis_boot.c
+# iCE40 FPGA target
+ice40: $(ICE40_BINS)
+
+# Parser object files
+PCF_OBJS = $(GEN_DIR)/pcf.tab.o $(GEN_DIR)/pcf.lex.o $(CORE_DIR)/pcf_util.o
+VL_OBJS  = $(GEN_DIR)/verilog.tab.o $(GEN_DIR)/verilog.lex.o $(CORE_DIR)/verilog_util.o
+
+# PCF Parser Rules
+$(GEN_DIR)/pcf.tab.o: $(PCF_YACC) | $(GEN_DIR)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(GEN_DIR)/pcf.lex.o: $(PCF_LEX) | $(GEN_DIR)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(CORE_DIR)/pcf_util.o: $(CORE_DIR)/pcf_util.c $(CORE_DIR)/pcf_util.h | $(GEN_DIR)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+# Verilog Parser Rules
+VL_LEX = $(GEN_DIR)/verilog.lex.c
+VL_YACC = $(GEN_DIR)/verilog.tab.c
+VL_YACC_H = $(GEN_DIR)/verilog.tab.h
+
+$(VL_LEX): grammars/verilog.l $(VL_YACC_H) | $(GEN_DIR)
+	$(LEX) -o $@ $<
+
+$(VL_YACC) $(VL_YACC_H): grammars/verilog.y | $(GEN_DIR)
+	$(YACC) -d $< -o $(VL_YACC)
+
+$(GEN_DIR)/verilog.tab.o: $(VL_YACC) | $(GEN_DIR)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(GEN_DIR)/verilog.lex.o: $(VL_LEX) | $(GEN_DIR)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(CORE_DIR)/verilog_util.o: $(CORE_DIR)/verilog_util.c $(CORE_DIR)/verilog_util.h | $(GEN_DIR)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(ICE40_DIR)/synthesis_boot: $(ICE40_DIR)/synthesis_boot.c $(PCF_OBJS) $(VL_OBJS)
 	$(CC) $(CFLAGS) $^ -o $@
 
-uart_term: uart_term.c
+$(ICE40_DIR)/uart_term: $(ICE40_DIR)/uart_term.c
 	$(CC) $(CFLAGS) $^ -o $@
 
-# Dummy target for flashing - requires iceprog or similar for now
-flash: synthesis_boot bnf_boot
-	./bnf_boot grammars/verilog.bnf
-	./synthesis_boot blink.bin
-	@echo "# To flash the board, run: iceprog blink.bin"
+$(ICE40_DIR)/titi_uart_blink: $(ICE40_DIR)/titi_uart_blink.c
+	$(CC) $(CFLAGS) $^ -o $@
+
+# QEMU target
+qemu: $(QEMU_BINS)
+
+$(QEMU_DIR)/titi_qemu.bin: $(QEMU_DIR)/boot.S $(QEMU_DIR)/kernel.c $(QEMU_DIR)/linker.ld
+	$(MAKE) -C $(QEMU_DIR)
+
+# NVIDIA Target
+nvidia: $(NVIDIA_BINS)
+
+$(NVIDIA_DIR)/synthesis_cuda: $(NVIDIA_DIR)/synthesis_cuda.c
+	$(CC) $(CFLAGS) $^ -o $@
+
+$(NVIDIA_DIR)/titi_cuda_run: $(NVIDIA_DIR)/titi_cuda_run.c
+	$(CC) $(CFLAGS) $^ -o $@ -ldl
+
+# Run the TITI LED sequence on connected iCE40
+titi: $(ICE40_DIR)/titi_uart_blink
+	@echo "# Starting TITI LED sequence (Morse: T I T I)"
+	@echo "# Make sure your iCE40 is connected to /dev/ttyUSB1"
+	cd $(ICE40_DIR) && ./titi_uart_blink
+
+# Run Titi in QEMU
+qrun: qemu
+	$(MAKE) -C $(QEMU_DIR) run
+
+# Grammar-driven QEMU boot
+qboot: core qemu
+	cd $(CORE_DIR) && ./bnf_boot ../grammars/qemu_boot.bnf --exec qemu_bootstrap
+
+# Grammar-driven NVIDIA boot
+nboot: core nvidia
+	cd $(CORE_DIR) && ./bnf_boot ../grammars/nvidia_boot.bnf --exec nvidia_bootstrap
+
+# Grammar-driven iCE40 boot
+iboot: core ice40
+	cd $(CORE_DIR) && ./bnf_boot ../grammars/run.bnf --input ../targets/ice40/titi_boot_ice40.yaml
+
+# Flash target for FPGA bitstream generation
+flash: core ice40
+	cd $(CORE_DIR) && ./bnf_boot ../grammars/verilog.bnf
+	cd $(ICE40_DIR) && ./synthesis_boot blink.bin
+	@echo "# To flash the board, run: iceprog $(ICE40_DIR)/blink.bin"
 
 clean:
-	rm -f $(ALL) *.bin
+	rm -f $(ALL_BINS) $(ICE40_DIR)/*.bin
+	rm -rf $(GEN_DIR)

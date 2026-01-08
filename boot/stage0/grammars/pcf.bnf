@@ -1,0 +1,36 @@
+; PCF (Physical Constraints File) Grammar for iCE40 FPGAs
+; Used to map logical signals to physical pins
+
+source_text ::= constraint*
+
+constraint ::= 
+    set_io_constraint
+  | comment
+  | blank_line
+
+set_io_constraint ::= 
+    "set_io" option* signal_name pin_number
+
+option ::= 
+    "--warn-no-port"
+  | "--nowarn"
+
+signal_name ::= 
+    IDENTIFIER
+  | IDENTIFIER "[" NUMBER "]"
+
+pin_number ::= 
+    NUMBER
+  | ALPHA_PIN
+
+comment ::= "#" TEXT* NEWLINE
+
+blank_line ::= NEWLINE
+
+; Tokens
+IDENTIFIER ::= [a-zA-Z_][a-zA-Z0-9_]*
+NUMBER ::= [0-9]+
+ALPHA_PIN ::= [A-Z][0-9]+
+TEXT ::= [^\n]*
+NEWLINE ::= "\n"
+WHITESPACE ::= [ \t]+

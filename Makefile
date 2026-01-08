@@ -27,6 +27,20 @@ stage1: stage1-make stage1-cc
 stage2: stage1
 	boot/stage1/bin/make -C boot/stage2 CC=$(PWD)/boot/stage1/bin/cc
 
+# QEMU Target
+qemu:
+	$(MAKE) -C boot/stage0 qemu
+
+qrun:
+	$(MAKE) -C boot/stage0 qrun
+
+# NVIDIA Target
+nvidia:
+	$(MAKE) -C boot/stage0 nvidia
+
+nboot:
+	$(MAKE) -C boot/stage0 nboot
+
 # Tests
 test-circular yaml-test-suite reference-test-suite compare-parsers:
 	$(MAKE) -C tests $@

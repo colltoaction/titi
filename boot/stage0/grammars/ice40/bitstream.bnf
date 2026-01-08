@@ -1,0 +1,60 @@
+; iCE40 Binary Bitstream Grammar
+; Defines the structure of iCE40 FPGA bitstream files (.bin)
+; Based on Project IceStorm documentation
+
+bitstream ::= header preamble config_data crc
+
+; Header section (optional comment field)
+header ::= 
+    MAGIC_FF MAGIC_00 comment* MAGIC_00 MAGIC_FF
+  | MAGIC_FF MAGIC_00 MAGIC_FF
+
+comment ::= PRINTABLE_CHAR* NULL_BYTE
+
+; Synchronization preamble
+preamble ::= SYNC_WORD
+
+; Configuration data (device-specific)
+config_data ::= packet*
+
+packet ::= 
+    noop_packet
+  | crc_check
+  | bank_select
+  | cram_write
+  | bram_write
+
+; Packet types
+noop_packet ::= NOOP_CMD
+
+bank_select ::= BANK_CMD bank_number
+bank_number ::= BYTE
+
+cram_write ::= CRAM_CMD address data_length data_bytes*
+bram_write ::= BRAM_CMD address data_length data_bytes*
+
+address ::= BYTE BYTE
+data_length ::= BYTE BYTE
+data_bytes ::= BYTE
+
+crc_check ::= CRC_CMD crc_value
+crc_value ::= BYTE BYTE
+
+; CRC at end of bitstream
+crc ::= BYTE BYTE BYTE BYTE
+
+; Terminal symbols (byte values)
+MAGIC_FF ::= 0xFF
+MAGIC_00 ::= 0x00
+NULL_BYTE ::= 0x00
+SYNC_WORD ::= 0x7E 0xAA 0x99 0x7E
+
+; Command opcodes (iCE40 specific)
+NOOP_CMD ::= 0x00
+BANK_CMD ::= 0x01
+CRAM_CMD ::= 0x02
+BRAM_CMD ::= 0x03
+CRC_CMD ::= 0x04
+
+BYTE ::= [0x00-0xFF]
+PRINTABLE_CHAR ::= [0x20-0x7E]

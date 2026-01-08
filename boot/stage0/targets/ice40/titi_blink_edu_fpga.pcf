@@ -1,0 +1,25 @@
+# Pin constraints for EDU-FPGA (iCE40-HX4K TQ144)
+# Project CIAA: EDU-CIAA-FPGA
+# Source: https://github.com/FPGAwars/icestudio/blob/master/app/resources/boards/edu-ciaa-fpga/pinout.pcf
+
+# 12 MHz Clock
+set_io --warn-no-port clk 94
+
+# Reset button (Active Low - PIN 37)
+set_io --warn-no-port rst_n 37
+
+# 4 LEDs (Active High)
+set_io --warn-no-port led[0] 1
+set_io --warn-no-port led[1] 2
+set_io --warn-no-port led[2] 3
+set_io --warn-no-port led[3] 4
+
+# Buttons
+set_io --warn-no-port btn[0] 31
+set_io --warn-no-port btn[1] 32
+set_io --warn-no-port btn[2] 33
+set_io --warn-no-port btn[3] 34
+
+# UART (FTDI Channel B)
+set_io --warn-no-port uart_rx 55
+set_io --warn-no-port uart_tx 56

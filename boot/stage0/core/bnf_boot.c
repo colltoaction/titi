@@ -380,8 +380,19 @@ typedef struct Continuation {
 
 bool fa_match_exec(Fragment frag, Continuation *cont, char **input, bool skip_spaces);
 
+void skip_ws_comments(char **p) {
+    while (1) {
+        while (isspace(**p)) (*p)++;
+        if (**p == '#' || **p == ';') {
+            while (**p && **p != '\n') (*p)++;
+        } else {
+            break;
+        }
+    }
+}
+
 bool fa_match_exec(Fragment frag, Continuation *cont, char **input, bool skip_spaces) {
-    if (skip_spaces) while (isspace(**input)) (*input)++;
+    if (skip_spaces) skip_ws_comments(input);
     char *orig_p = *input;
     State *s = frag.start;
     
@@ -604,6 +615,34 @@ static void act_prep_stage1(void) {
     }
 }
 
+static void act_qemu_build(void) {
+    printf("# Action: qemu_build (Compiling QEMU kernel)\n");
+    // bnf_boot is typically run from core/, so targets is one level up
+    system("make -C ../targets/qemu all"); 
+}
+
+static void act_qemu_run(void) {
+    printf("# Action: qemu_run (Launching QEMU)\n");
+    if (system("qemu-system-i386 --version >/dev/null 2>&1") == 0) {
+        system("make -C ../targets/qemu run");
+    } else if (system("qemu-system-x86_64 --version >/dev/null 2>&1") == 0) {
+        system("qemu-system-x86_64 -kernel ../targets/qemu/titi_qemu.bin -nographic -serial stdio");
+    } else {
+        printf("# Error: qemu-system-i386 or qemu-system-x86_64 not found.\n");
+        printf("# Please install qemu-system-x86.\n");
+    }
+}
+
+static void act_nvidia_build(void) {
+    printf("# Action: nvidia_build (Compiling CUDA tools)\n");
+    system("make -C ../targets/nvidia all");
+}
+
+static void act_nvidia_run(void) {
+    printf("# Action: nvidia_run (Running CUDA kernel on RTX)\n");
+    system("make -C ../targets/nvidia run");
+}
+
 static void act_cc_gen(void) { 
     printf("# Action: cc_gen (Generating C Parser Sources)\n"); 
     // TODO: Invoke boot_extract or lex/yacc if sources missing.
@@ -712,6 +751,10 @@ int main(int argc, char **argv) {
     register_action("usb_spi_init", act_flash_fpga);
     register_action("uart_init", act_start_uart_session);
     register_action("uart_loop", act_start_uart_session);
+    register_action("qemu_build", act_qemu_build);
+    register_action("qemu_run", act_qemu_run);
+    register_action("nvidia_build", act_nvidia_build);
+    register_action("nvidia_run", act_nvidia_run);
 
     char *target_rule = NULL;
     char *grammar_file = NULL;
