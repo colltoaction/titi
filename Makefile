@@ -15,11 +15,11 @@ bootstrap: bin/make bin/cc
 
 # Stage 1: Bootstrapping Core Tools (make, cc)
 stage1-make: bin/make
-	$(MAKE) -C boot/stage1 copy_make
+	$(MAKE) -C boot/stage1 bin/make
 
 stage1-cc: stage1-make
 	boot/stage1/bin/make bin/cc
-	$(MAKE) -C boot/stage1 copy_cc
+	$(MAKE) -C boot/stage1 bin/cc
 
 stage1: stage1-make stage1-cc
 
