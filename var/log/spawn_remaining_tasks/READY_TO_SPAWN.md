@@ -140,9 +140,22 @@ With 5 parallel Jules sessions after Task 0:
 ## Current Repository State
 
 **Branch**: `main`  
-**Commit**: `4ad5434` - feat: add Task 0 refactoring to simplify all other tasks
+**Commit**: `026d022` - feat(sh): integrate chroot command from jules-fix-env branch
 
 **Ready to spawn**: ✅ All tasks defined and documented
+
+### Integrated Branches (Status: ✅ MERGED)
+- `run-language-parser`
+- `jules-rewrite-code-above-stage-0`
+- `improve-boot-sh`
+- `improve-titi-sh-boot`
+- `jules-fix-env-titi-sh` (integrated chroot)
+- `chyp-implementation`
+- `tasks/jules-spawn`
+
+### Pending Integration (Status: ⌛ EVALUATING)
+- `remove-dependencies` (Significant refactor, avoiding for now)
+- `jules-metacircular-implementation` (Unrelated histories)
 
 ## Next Steps
 
