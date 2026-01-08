@@ -5,7 +5,7 @@ LEX = flex
 YACC = bison
 BOOT_EXTRACT = ./boot_extract
 GEN = gen
-CFLAGS = -Wall -Wextra -pedantic -std=c11 -D_POSIX_C_SOURCE=200809L -I. -I./src -I./src/core -I./src/yaml -I./src/json -I./src/lisp -I./src/make -I./src/sh -I./src/bnf -I./src/y -I./$(GEN) -Wno-error=unused-function
+CFLAGS = -Wall -Wextra -pedantic -std=c11 -D_POSIX_C_SOURCE=200809L -I. -I./src -I./src/core -I./src/yaml -I./src/json -I./src/lisp -I./src/make -I./src/sh -I./src/bnf -I./src/y -I./src/run -I./$(GEN) -Wno-error=unused-function
 
 # Source Lists
 SRCS = src/util.c src/core/main.c src/parser_error.c $(GEN)/node.c \
@@ -18,4 +18,5 @@ SRCS = src/util.c src/core/main.c src/parser_error.c $(GEN)/node.c \
        $(GEN)/lexer_b.c $(GEN)/parser_b.c \
        $(GEN)/lexer_yy.c $(GEN)/parser_yy.c \
        $(GEN)/lexer_sh.c $(GEN)/parser_sh.c \
-       src/sh/sh_util.c
+       $(GEN)/lexer_r.c $(GEN)/parser_r.c \
+       src/sh/sh_util.c src/run/run_util.c
