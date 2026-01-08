@@ -4,70 +4,62 @@
 CC = cc
 CFLAGS = -Wall -Wextra -pedantic -std=c11 -I.
 
-BINS = uart_term titi_uart_blink
+# RISC-V Cross Compiler
+RVCC = riscv64-unknown-elf-gcc
+RVOBJCOPY = riscv64-unknown-elf-objcopy
+RV_CFLAGS = -march=rv32i -mabi=ilp32 -mcmodel=medany -ffreestanding -nostartfiles -nodefaultlibs \
+            -I../qemu/include -I../../core -I../../../../src/core -I../../gen -DICE40
 
-.PHONY: all titi clean synthesis_boot
+# Firmware Objects
+# FW_SRCS = start.S ../qemu/kernel.c ../../core/sh_grammar.c ../../core/automata.c ../../core/mini_libc.c
+# Using Minimal Kernel to fit in 8KB for Stage 1 validation
+FW_SRCS = start.S minimal_kernel.c ../../core/mini_libc.c
 
-all: $(BINS)
+.PHONY: all titi clean synthesis_boot fw synth-soc flash-soc
+
+all: uart_term synthesis_boot fw synth-soc
+
+# Firmware Rules
+fw: titi_ice40.hex
+
+titi_ice40.elf: $(FW_SRCS) linker.ld
+	$(RVCC) $(RV_CFLAGS) -T linker.ld -o $@ $(FW_SRCS) -lgcc
+
+titi_ice40.bin: titi_ice40.elf
+	$(RVOBJCOPY) -O binary $< $@
+
+titi_ice40.hex: titi_ice40.bin
+	# Convert binary to hex 32-bit words for Verilog $readmemh
+	hexdump -v -e '1/4 "%08x" "\n"' $< > $@
 
 synthesis_boot:
 	$(MAKE) -C ../.. targets/ice40/synthesis_boot
-	cp ../../targets/ice40/synthesis_boot .
 
 uart_term: uart_term.c
 	$(CC) $(CFLAGS) $^ -o $@
 
-titi_uart_blink: titi_uart_blink.c
-	$(CC) $(CFLAGS) $^ -o $@
+# Run the standard TITI REPL on EDU-FPGA
+edu-titi: uart_term
+	@echo "# Starting standard TITI REPL on EDU-FPGA"
+	@echo "# Make sure your EDU-FPGA is connected and flashed with titi_blink.bin"
+	./uart_term /dev/ttyUSB1
 
-# Run the TITI LED sequence on EDU-FPGA
-edu-titi: titi_uart_blink
-	@echo "# Starting TITI LED REPL on EDU-FPGA"
-	@echo "# Make sure your EDU-FPGA is connected to /dev/ttyUSB1"
-	./titi_uart_blink /dev/ttyUSB1
+# FPGA Synthesis targets
+SOC_SRCS = titi_soc.v cpu/riscv_core.v cpu/soc_memory.v
 
-# Interactive UART terminal
-# Interactive UART terminal
-term: uart_term
-	@echo "# Opening UART terminal to /dev/ttyUSB1"
-	./uart_term
-
-# FPGA Synthesis targets using Yosys + nextpnr + icepack
-synth-edu-fpga: titi_blink.v titi_blink_edu_fpga.pcf
-	@echo "# Synthesizing for EDU-FPGA (iCE40-HX4K)"
-	yosys -p "synth_ice40 -json titi_blink.json" titi_blink.v
-	nextpnr-ice40 --hx4k --package tq144 --json titi_blink.json --pcf titi_blink_edu_fpga.pcf --asc titi_blink.asc
-	icepack titi_blink.asc titi_blink.bin
-
-synth-icestick: titi_blink.v titi_blink_icestick.pcf
-	@echo "# Synthesizing for iCEStick (iCE40-HX1K)"
-	yosys -p "synth_ice40 -json titi_blink.json" titi_blink.v
-	nextpnr-ice40 --hx1k --package tq144 --json titi_blink.json --pcf titi_blink_icestick.pcf --asc titi_blink.asc
-	icepack titi_blink.asc titi_blink.bin
-
-synth-hx8k: titi_blink.v titi_blink_hx8k.pcf
-	@echo "# Synthesizing for iCE40-HX8K Breakout Board"
-	yosys -p "synth_ice40 -json titi_blink.json" titi_blink.v
-	nextpnr-ice40 --hx8k --package ct256 --json titi_blink.json --pcf titi_blink_hx8k.pcf --asc titi_blink.asc
-	icepack titi_blink.asc titi_blink.bin
+synth-soc: $(SOC_SRCS) titi_blink_edu_fpga.pcf titi_ice40.hex
+	@echo "# Synthesizing Titi SoC for EDU-FPGA..."
+	# We rely on soc_memory.v having $readmemh("titi_ice40.hex", ram) which we will add.
+	yosys -p "read_verilog $(SOC_SRCS); synth_ice40 -top titi_soc -json titi_soc.json"
+	nextpnr-ice40 --hx4k --package tq144 --json titi_soc.json --pcf titi_blink_edu_fpga.pcf --asc titi_soc.asc
+	icepack titi_soc.asc titi_soc.bin
 
 # Flash bitstream to FPGA
 flash: titi_blink.bin
-	@echo "# Flashing bitstream to iCE40..."
-	@if command -v iceprog >/dev/null 2>&1; then \
-		iceprog titi_blink.bin; \
-	else \
-		echo "Error: iceprog not found. Install icestorm tools."; \
-		echo "See WSL2_SETUP.md for instructions."; \
-		exit 1; \
-	fi
+	iceprog titi_blink.bin
 
-# Simulate with Icarus Verilog
-simulate: titi_blink_tb.v titi_blink.v
-	@echo "# Running simulation..."
-	iverilog -DSIMULATION -o titi_blink_tb titi_blink_tb.v titi_blink.v
-	vvp titi_blink_tb
-	@echo "# To view waveform: gtkwave titi_blink.vcd"
+flash-soc: titi_soc.bin
+	iceprog titi_soc.bin
 
 clean:
-	rm -f $(BINS) *.bin *.bit *.asc *.blif *.json titi_blink_tb *.vcd
+	rm -f uart_term synthesis_boot *.bin *.bit *.asc *.blif *.json titi_blink_tb *.vcd *.hex *.elf *.o
