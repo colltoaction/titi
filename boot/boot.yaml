@@ -1,17 +1,117 @@
-name: "titi_boot"
-boot:
-  - stage0:
-      - run: init
-      - run: load
-      - run: compile
-      - run: generate
-      - run: flash
-      - run: uart
-  - stage1:
-      - run: prep
-      - run: cc_gen
-      - run: cc_build
-      - run: make_build
-      - run: titi_build
-  - stage2:
-      - run: rebuild
+%YAML 1.2
+--- !titi
+name: titi_boot
+version: 1.0.0
+type: process-diagram
+
+category: boot_process
+objects:
+  - id: null_state
+    description: "Before initialization"
+  - id: stage0_env
+    description: "Stage 0 environment initialized"
+  - id: stage0_loaded
+    description: "Stage 0 sources loaded"
+  - id: stage0_compiled
+    description: "Stage 0 binaries compiled"
+  - id: stage0_generated
+    description: "Stage 0 artifacts generated"
+  - id: stage0_flashed
+    description: "Stage 0 flashed to hardware"
+  - id: stage0_ready
+    description: "Stage 0 ready (UART connected)"
+
+  - id: stage1_env
+    description: "Stage 1 environment prepared"
+  - id: cc_source
+    description: "C sources generated from YAML"
+  - id: cc_binary
+    description: "C binaries compiled"
+  - id: make_ready
+    description: "Makefile generated"
+  - id: titi_binary
+    description: "Titi binary built"
+
+  - id: stage2_ready
+    description: "Stage 2 rebuild complete"
+
+morphisms:
+  # Stage 0: Bootstrap
+  - id: init
+    dom: null_state
+    cod: stage0_env
+    type: shell_command
+    action: "mkdir -p boot/src boot/bin"
+
+  - id: load
+    dom: stage0_env
+    cod: stage0_loaded
+    type: shell_command
+    action: "load_bootstrap_sources"
+
+  - id: compile
+    dom: stage0_loaded
+    cod: stage0_compiled
+    type: make_target
+    action: "make -C boot/stage0"
+
+  - id: generate
+    dom: stage0_compiled
+    cod: stage0_generated
+    type: shell_command
+    action: "./boot/stage0/bnf_boot grammars/verilog.bnf"
+
+  - id: flash
+    dom: stage0_generated
+    cod: stage0_flashed
+    type: shell_command
+    action: "./boot/stage0/synthesis_boot blink.bin"
+
+  - id: uart
+    dom: stage0_flashed
+    cod: stage0_ready
+    type: shell_command
+    action: "./boot/stage0/uart_term"
+
+  # Stage 1: System Build
+  - id: prep
+    dom: stage0_ready
+    cod: stage1_env
+    type: shell_command
+    action: "prepare_stage1_env"
+
+  - id: cc_gen
+    dom: stage1_env
+    cod: cc_source
+    type: titi_process
+    action: "generate_c_sources"
+
+  - id: cc_build
+    dom: cc_source
+    cod: cc_binary
+    type: make_target
+    action: "make -C src"
+
+  - id: make_build
+    dom: cc_binary
+    cod: make_ready
+    type: shell_command
+    action: "generate_makefile"
+
+  - id: titi_build
+    dom: make_ready
+    cod: titi_binary
+    type: make_target
+    action: "make titi"
+
+  # Stage 2: Self-Hosting Verification
+  - id: rebuild
+    dom: titi_binary
+    cod: stage2_ready
+    type: titi_process
+    action: "titi --rebuild"
+
+composition:
+  - stage0: [init, load, compile, generate, flash, uart]
+  - stage1: [prep, cc_gen, cc_build, make_build, titi_build]
+  - stage2: [rebuild]

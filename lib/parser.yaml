@@ -1,4 +1,4 @@
-%YAML 1.2.2
+%YAML 1.2
 --- !titi
 name: YAML Parser Implementation
 version: 1.2.2
@@ -6,7 +6,77 @@ description: Metacircular YAML parser defined in YAML
 spec-version: 1.2.2
 implementation: titi-metacircular
 self-hosting: true
+metacircular: true
+type: parser-diagram
 
+# --- CATEGORICAL DIAGRAM DEFINITION ---
+category: parser_logic
+objects:
+  - id: stream_start
+    description: "Start of stream"
+  - id: doc_start
+    description: "Start of document"
+  - id: node_start
+    description: "Start of node"
+  - id: scalar_node
+    description: "Scalar value"
+  - id: sequence_node
+    description: "Sequence collection"
+  - id: mapping_node
+    description: "Mapping collection"
+  - id: alias_node
+    description: "Alias reference"
+  - id: node_end
+    description: "End of node"
+  - id: doc_end
+    description: "End of document"
+  - id: stream_end
+    description: "End of stream"
+
+morphisms:
+  - id: parse_stream
+    dom: stream_start
+    cod: stream_end
+    type: rule
+    definition: "document* EOF"
+
+  - id: parse_document
+    dom: doc_start
+    cod: doc_end
+    type: rule
+    definition: "directive* DOC_START? node DOC_END?"
+
+  - id: parse_node
+    dom: node_start
+    cod: node_end
+    type: rule
+    definition: "properties? (scalar | sequence | mapping | alias)"
+
+  - id: parse_scalar
+    dom: node_start
+    cod: scalar_node
+    type: rule
+    definition: "plain | quoted | literal | folded"
+
+  - id: parse_sequence
+    dom: node_start
+    cod: sequence_node
+    type: rule
+    definition: "block_sequence | flow_sequence"
+
+  - id: parse_mapping
+    dom: node_start
+    cod: mapping_node
+    type: rule
+    definition: "block_mapping | flow_mapping"
+
+  - id: parse_alias
+    dom: node_start
+    cod: alias_node
+    type: rule
+    definition: "alias"
+
+# --- LEXER CONFIGURATION ---
 lexer-space: " "
 lexer-tab: "\t"
 lexer-newline: "\n"
@@ -38,6 +108,7 @@ token-indent: indentation-increase
 token-dedent: indentation-decrease
 token-eof: end-of-file
 
+# --- GRAMMAR RULES (Legacy/Text) ---
 grammar-stream: "stream -> document* EOF"
 grammar-document: "document -> directive* DOC_START? node DOC_END?"
 grammar-node: "node -> properties? content"
@@ -77,4 +148,3 @@ indentation-emit-dedent: when-decrease
 indentation-base-level: 0
 
 bootstrap-file: prompt
-metacircular: true
