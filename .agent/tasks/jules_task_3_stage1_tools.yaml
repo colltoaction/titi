@@ -1,0 +1,67 @@
+---
+title: "Implement Stage 1 Bootstrap Tools (lex, yacc)"
+priority: medium
+estimated_effort: 3-4 hours
+dependencies: []
+
+environment_setup: |
+  Run: ./.agent/tasks/jules_env_setup.sh
+
+description: |
+  Stage 1 requires bin/lex and bin/yacc for the bootstrap process. These should be
+  minimal implementations that generate code from grammar definitions, compatible
+  with the Titi grammar-driven approach.
+
+current_state: |
+  - Stage 1 has bin/make and bin/cc
+  - No bin/lex or bin/yacc yet
+  - Grammars defined in grammars/ directory use flex/bison syntax
+  - Need bootstrapped versions for Stage 1
+
+objectives:
+  - Create bin/lex that generates lexer code from .l files
+  - Create bin/yacc that generates parser code from .y files
+  - Support minimal subset needed for bootstrap
+  - Generate C code compatible with existing parsers
+  - Integrate into Stage 1 build process
+
+implementation_approach:
+  option_1_wrappers:
+    - Create shell script wrappers around host flex/bison
+    - Copy to boot/stage1/bin/
+    - Simplest approach for initial bootstrap
+  
+  option_2_minimal_generators:
+    - Implement minimal lexer generator in C
+    - Implement minimal parser generator in C
+    - Use grammar-driven approach (parse .l/.y with titi)
+    - Generate C code from AST
+  
+  option_3_titi_integration:
+    - Use bin/titi to parse .l and .y files
+    - Implement code generation in src/lex/ and src/y/
+    - Generate lexer/parser C code from YAML AST
+
+files_to_create:
+  - boot/stage1/bin/lex (or src/lex/lex_main.c)
+  - boot/stage1/bin/yacc (or src/y/yacc_main.c)
+  - src/lex/lex_codegen.c: Lexer code generation
+  - src/y/yacc_codegen.c: Parser code generation
+
+test_cases:
+  - Generate lexer from grammars/json.l
+  - Generate parser from grammars/json.y
+  - Compile generated code
+  - Verify generated parser works
+
+acceptance_criteria:
+  - bin/lex generates valid C lexer code
+  - bin/yacc generates valid C parser code
+  - Generated code compiles without errors
+  - Stage 1 can regenerate its own parsers
+
+references:
+  - grammars/*.l: Lexer definitions
+  - grammars/*.y: Parser definitions
+  - gen/lexer_*.c: Example generated lexers
+  - gen/parser_*.c: Example generated parsers

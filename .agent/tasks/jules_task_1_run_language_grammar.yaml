@@ -1,0 +1,57 @@
+---
+title: "Enhance Run Language Grammar for Categorical Diagrams"
+priority: high
+estimated_effort: 4-6 hours
+dependencies: []
+
+environment_setup: |
+  Before starting this task, run the environment setup script:
+  
+  ```bash
+  cd /path/to/titi
+  ./.agent/tasks/jules_env_setup.sh
+  ```
+  
+  This will:
+  - Build bin/titi and bin/titi-sh
+  - Set up Stage 1 tools
+  - Start titi-sh shell for development
+  - Set TITI_ROOT, PATH, and SHELL environment variables
+
+description: |
+  The Run Language parser currently handles simple bootstrap sequences but fails to parse
+  the full categorical diagram syntax in boot/boot.yaml. This task enhances the grammar
+  to support the complete categorical specification.
+
+current_state: |
+  - Run Language parser integrated in bin/titi
+  - Simple sequences parse correctly (boot/simple_boot.yaml)
+  - Complex categorical diagrams fail (boot/boot.yaml)
+  - Grammar defined in grammars/run.l and grammars/run.y
+
+objectives:
+  - Parse categorical diagram syntax: category, objects, morphisms, composition
+  - Support YAML tags like !titi
+  - Handle nested structures (objects list, morphisms with dom/cod/type/action)
+  - Maintain backward compatibility with simple sequences
+
+files_to_modify:
+  - grammars/run.l: Add tokens for category, objects, morphisms, composition, dom, cod, type, action
+  - grammars/run.y: Extend grammar rules to handle categorical diagram structure
+  - src/run/run_util.h: Add data structures for categorical diagrams
+  - src/run/run_util.c: Add parsing/validation logic
+
+test_cases:
+  - boot/boot.yaml: Should parse without errors
+  - boot/simple_boot.yaml: Should still work (backward compatibility)
+  - Create test_categorical.yaml with minimal categorical diagram
+
+acceptance_criteria:
+  - ./bin/titi boot/boot.yaml parses successfully
+  - No regression on simple_boot.yaml
+  - Grammar handles all categorical constructs in boot.yaml
+
+references:
+  - boot/boot.yaml: Target file to parse
+  - grammars/run.y: Current grammar
+  - lib/run.yaml: Run Language configuration

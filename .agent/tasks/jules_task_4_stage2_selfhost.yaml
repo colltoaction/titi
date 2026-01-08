@@ -1,0 +1,87 @@
+---
+title: "Complete Stage 2 Self-Hosting Bootstrap"
+priority: high
+estimated_effort: 4-6 hours
+dependencies:
+  - jules_task_2_run_language_execution.yaml
+
+environment_setup: |
+  Run: ./.agent/tasks/jules_env_setup.sh
+
+description: |
+  Stage 2 is the self-hosting verification where the bootstrapped system rebuilds itself.
+  This task ensures the full bootstrap sequence (Stage 0 → Stage 1 → Stage 2) works
+  end-to-end.
+
+current_state: |
+  - Stage 1 tools exist (bin/make, bin/cc)
+  - Run Language can parse sequences
+  - Stage 2 target exists in Makefile but untested
+  - Need to verify self-hosting rebuild
+
+objectives:
+  - Create Stage 2 build environment
+  - Implement Stage 2 rebuild logic
+  - Verify bin/titi can rebuild itself using bootstrapped tools
+  - Test full bootstrap sequence
+  - Document bootstrap process
+
+stage2_requirements:
+  environment:
+    - Use boot/stage1/bin/make for builds
+    - Use boot/stage1/bin/cc for compilation
+    - Isolated from host tools
+  
+  rebuild_targets:
+    - Regenerate all parsers (gen/*.c)
+    - Rebuild bin/titi using bootstrapped tools
+    - Verify binary is identical or functionally equivalent
+  
+  verification:
+    - Compare Stage 1 bin/titi with Stage 2 bin/titi
+    - Run test suite with both binaries
+    - Verify YAML parsing works identically
+
+files_to_modify:
+  - Makefile: Enhance stage2 target
+  - boot/stage2/Makefile: Create if needed
+  - boot/stage2/README.md: Document Stage 2 process
+  - Add verification scripts
+
+implementation_steps:
+  1_prepare_environment:
+    - Create boot/stage2 directory structure
+    - Copy necessary sources
+    - Set up isolated build environment
+  
+  2_rebuild_parsers:
+    - Use boot/stage1/bin/lex to regenerate lexers
+    - Use boot/stage1/bin/yacc to regenerate parsers
+    - Compile with boot/stage1/bin/cc
+  
+  3_rebuild_titi:
+    - Link all parsers into new bin/titi
+    - Test basic functionality
+    - Compare with Stage 1 binary
+  
+  4_verification:
+    - Run yaml-test-suite with both binaries
+    - Compare outputs
+    - Document any differences
+
+test_cases:
+  - make stage2: Should complete without errors
+  - Stage 2 bin/titi parses YAML correctly
+  - Stage 2 bin/titi can parse its own source files
+  - Full bootstrap: make clean && make stage2
+
+acceptance_criteria:
+  - Stage 2 completes successfully
+  - Bootstrapped bin/titi is functional
+  - Self-hosting verified (can rebuild itself)
+  - Documentation complete
+
+references:
+  - Makefile: Current stage2 target
+  - boot/stage1/: Stage 1 tools
+  - Traditional Unix bootstrap process

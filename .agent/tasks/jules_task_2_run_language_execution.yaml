@@ -1,0 +1,68 @@
+---
+title: "Implement Action Execution in Run Language"
+priority: high
+estimated_effort: 3-5 hours
+dependencies: []
+
+environment_setup: |
+  Run the environment setup script before starting:
+  ```bash
+  ./.agent/tasks/jules_env_setup.sh
+  ```
+
+description: |
+  The Run Language currently parses bootstrap sequences but only prints action names.
+  This task implements actual execution of actions: shell commands, make targets,
+  and titi processes.
+
+current_state: |
+  - Actions defined in src/run/run_util.c (act_fa_init, act_load_meta_grammar, etc.)
+  - Currently only print messages, don't execute
+  - Need to actually run shell commands, invoke make, etc.
+
+objectives:
+  - Implement shell command execution for action types
+  - Implement make target invocation
+  - Implement titi process execution
+  - Add error handling and status reporting
+  - Support working directory changes
+  - Capture and report command output
+
+files_to_modify:
+  - src/run/run_util.c: Implement actual execution in action handlers
+  - src/run/run_util.h: Add execution context structures
+  - Add src/run/run_exec.c: New file for execution logic
+
+implementation_details:
+  shell_commands:
+    - Use fork/exec pattern from src/sh/sh_util.c as reference
+    - Support environment variables
+    - Capture stdout/stderr
+    - Return exit codes
+  
+  make_targets:
+    - Invoke boot/stage1/bin/make with specified target
+    - Parse YAML output from titi-make
+    - Report success/failure
+  
+  titi_processes:
+    - Invoke bin/titi with specified arguments
+    - Handle YAML input/output
+    - Chain processes in sequences
+
+test_cases:
+  - Create test_exec.yaml with shell commands
+  - Test make target invocation
+  - Test error handling (command not found, non-zero exit)
+  - Test working directory changes
+
+acceptance_criteria:
+  - Shell commands execute and return proper exit codes
+  - Make targets invoke successfully
+  - Error conditions handled gracefully
+  - boot/simple_boot.yaml executes actions (not just prints)
+
+references:
+  - src/sh/sh_util.c: Shell execution patterns
+  - src/run/run_util.c: Current action stubs
+  - boot/simple_boot.yaml: Test sequence

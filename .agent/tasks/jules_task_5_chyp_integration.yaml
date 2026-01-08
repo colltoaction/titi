@@ -1,0 +1,85 @@
+---
+title: "Integrate ChyP Theorem Prover with YAML Backend"
+priority: medium
+estimated_effort: 3-4 hours
+dependencies: []
+
+environment_setup: |
+  Run: ./.agent/tasks/jules_env_setup.sh
+
+description: |
+  Merge the chyp-implementation branch which adds YAML support to the ChyP theorem prover.
+  This enables categorical reasoning and proof verification using YAML-based definitions,
+  aligning with the "Programs as Diagrams" philosophy.
+
+current_state: |
+  - ChyP implementation exists on branch origin/chyp-implementation-8122638402201586875
+  - Adds YAML loader for chyp definitions
+  - Implements YAMLLoader in src/chyp/loader.py
+  - Includes example.yaml and test cases
+  - Not yet merged to main
+
+objectives:
+  - Merge chyp-implementation branch
+  - Resolve any conflicts with current main
+  - Integrate ChyP with Run Language
+  - Enable categorical proof verification in bootstrap
+  - Add YAML-based theorem definitions
+
+branch_details:
+  commit: ec60b33be1f9de62c93befdc205cd614a01bbdc4
+  author: google-labs-jules[bot]
+  date: 2026-01-07
+  files_added:
+    - chyp_cli.py: CLI interface with YAML auto-detection
+    - src/chyp/loader.py: YAML loader implementation
+    - src/chyp/graph.py: Graph structures
+    - src/chyp/parser.py: ChyP parser
+    - src/chyp/term.py: Term structures
+    - example.yaml: Example YAML input
+    - test_yaml_loader.py: Tests
+
+integration_tasks:
+  1_merge_branch:
+    - git merge origin/chyp-implementation-8122638402201586875
+    - Resolve conflicts if any
+    - Test ChyP functionality
+  
+  2_connect_to_run_language:
+    - Add ChyP verification to Run Language actions
+    - Enable proof checking in bootstrap sequences
+    - Add verify_proof action type
+  
+  3_categorical_verification:
+    - Define categorical properties in YAML
+    - Verify bootstrap morphisms are well-formed
+    - Check composition laws
+  
+  4_documentation:
+    - Document ChyP YAML format
+    - Add examples of categorical proofs
+    - Integrate with boot process docs
+
+files_to_modify:
+  - src/run/run_util.c: Add act_verify_proof action
+  - boot/boot.yaml: Add verification steps
+  - Add boot/proofs/: Directory for proof definitions
+
+test_cases:
+  - Run example.yaml through chyp_cli.py
+  - Verify categorical properties of boot.yaml
+  - Test proof verification in bootstrap sequence
+  - Ensure backward compatibility with .chyp DSL
+
+acceptance_criteria:
+  - ChyP branch merged successfully
+  - YAML loader works for chyp definitions
+  - Integration with Run Language complete
+  - Categorical proofs can be verified in bootstrap
+  - Tests pass
+
+references:
+  - origin/chyp-implementation-8122638402201586875
+  - src/chyp/: ChyP implementation
+  - example.yaml: ChyP YAML format
+  - boot/boot.yaml: Categorical bootstrap spec
