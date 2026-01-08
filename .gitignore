@@ -49,3 +49,5 @@ boot/stage0/gen_elf
 boot/stage0/uart_term
 hello_bin
 *.bin
+*.hex
+*.elf
