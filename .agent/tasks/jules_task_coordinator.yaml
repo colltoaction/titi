@@ -1,0 +1,41 @@
+---
+title: "Coordinate Bootstrap Task Execution"
+priority: critical
+estimated_effort: 6-9 hours (wall time)
+dependencies: []
+execute_first: true
+is_coordinator: true
+
+environment_setup: |
+  Run: ./.agent/tasks/jules_env_setup.sh
+
+description: |
+  This coordinator task manages the execution of Tasks 0-5, ensuring proper
+  dependency handling, progress monitoring, and uninterrupted execution.
+
+responsibilities:
+  - Spawn Task 0 (Refactor Common Patterns)
+  - Monitor Task 0 until completion
+  - Spawn Tasks 1, 2, 3, 5 in parallel after Task 0 completes
+  - Monitor Task 2 until completion
+  - Spawn Task 4 after Task 2 completes
+  - Monitor all tasks until all 6 PRs are created
+  - Log all events to var/log/jules_coordinator.log
+  - Report status every 30 seconds
+
+monitoring:
+  poll_interval: 30  # seconds
+  timeout: 36000     # 10 hours
+  retry_attempts: 3
+  retry_delay: 60    # seconds
+
+error_handling:
+  - Retry failed API calls with exponential backoff
+  - Alert if session is stuck (no progress for 30 minutes)
+  - Log all errors to coordinator log
+  - Continue monitoring other tasks if one fails
+
+completion_criteria:
+  - All 6 tasks have status "completed"
+  - All 6 PRs are created
+  - No sessions in "failed" state
