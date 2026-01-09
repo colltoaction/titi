@@ -1,0 +1,127 @@
+#!/usr/bin/env -S titi yaml run
+# Machin-like Formula for π Computation
+# Demonstrates supercompilation of mathematical constant computation
+# π/4 = 4*arctan(1/5) - arctan(1/239)
+
+name: "Machin-like Formula Supercompilation"
+description: "Compute π using John Machin's formula (1706) via partial evaluation"
+
+# Configuration
+config:
+  precision: 1000  # decimal digits
+  exponent: 10    # 2^10 = 1024 terms
+
+# Machin's Original Formula (1706)
+# π/4 = 4*arctan(1/5) - arctan(1/239)
+machin_original:
+  formula: "π/4 = 4*arctan(1/5) - arctan(1/239)"
+  discovered: 1706
+  accuracy: "100 decimal places (original computation)"
+  
+  terms:
+    - coefficient: 4
+      argument: "1/5"
+      arctan_of: 0.2
+      
+    - coefficient: -1
+      argument: "1/239"
+      arctan_of: 0.00418410041841
+
+# Alternative Machin-like Formulas
+alternative_formulas:
+  
+  # Euler's Formula (1779)
+  euler:
+    formula: "π/4 = arctan(1/2) + arctan(1/3)"
+    year: 1779
+    convergence: "slower than Machin"
+    
+  # Hermann's Formula (1706)  
+  hermann:
+    formula: "π/4 = 2*arctan(1/2) - arctan(1/7)"
+    year: 1706
+    
+  # Hutton's Formula (1776)
+  hutton:
+    formula: "π/4 = 2*arctan(1/3) + arctan(1/7)"
+    year: 1776
+    
+  # Gauss's Formula
+  gauss:
+    formula: "π/4 = 12*arctan(1/18) + 8*arctan(1/57) - 5*arctan(1/239)"
+    convergence: "very fast"
+
+# Modern record formulas (1 billion+ digits)
+modern_formulas:
+  
+  # Störmer 1896
+  stormer:
+    formula: "π/4 = 44*arctan(1/57) + 7*arctan(1/239) - 12*arctan(1/682) + 24*arctan(1/12943)"
+    year: 1896
+    
+  # Chien-Lih Hwang 1997 (used for 1.2 trillion digits)
+  hwang:
+    formula: "π/4 = 183*arctan(1/239) + 32*arctan(1/1023) - 68*arctan(1/5832) + 12*arctan(1/110443) - 12*arctan(1/4841182) - 100*arctan(1/6826318)"
+    year: 1997
+    used_for: "1.2 trillion digits computation"
+
+# Arctangent Series Expansion
+# arctan(x) = x - x³/3 + x⁵/5 - x⁷/7 + ...
+arctan_series:
+  formula: "arctan(x) = Σ((-1)^n * x^(2n+1))/(2n+1)"
+  convergence: "|x| ≤ 1"
+  
+  # Example: arctan(1/5) converges rapidly
+  example_1_5:
+    x: 0.2
+    terms_for_10_digits: 6
+    terms_for_100_digits: 71
+    
+  # Example: arctan(1/239) converges very rapidly  
+  example_1_239:
+    x: 0.00418410041841
+    terms_for_10_digits: 3
+    terms_for_100_digits: 36
+
+# Supercompilation Benchmark
+benchmark:
+  task: "Compute π using Machin's formula"
+  
+  # Without supercompilation (runtime)
+  generic:
+    description: "Evaluate arctangent series at runtime"
+    complexity: "O(n * terms) where n is precision"
+    
+  # With supercompilation (compile-time)
+  specialized:
+    description: "Pre-compute π to N digits at compile-time"
+    complexity: "O(1) - constant lookup"
+    transformation: "Algorithm → Constant string"
+    
+  # Test cases
+  tests:
+    - exponent: 5
+      digits: 32
+      expected_time: "< 1ms"
+      
+    - exponent: 10
+      digits: 1024
+      expected_time: "< 10ms"
+      
+    - exponent: 12
+      digits: 4096
+      expected_time: "< 100ms"
+
+# Verification
+verification:
+  first_100_digits: "3.1415926535897932384626433832795028841971693993751058209749445923078164062862089986280348253421170679"
+  oeis: "A000796"
+  mathworld: "http://mathworld.wolfram.com/MachinFormula.html"
+
+# Futamura Projection Demo
+futamura:
+  projection: "first"
+  input_program: "arctan_series + machin_formula"
+  static_input: "precision = 1024 digits"
+  partial_evaluator: "TITI compile-time execution"
+  output_program: "return '3.14159265...'"  # specialized constant

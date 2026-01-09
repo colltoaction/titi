@@ -1,0 +1,171 @@
+#!/usr/bin/env -S titi yaml run
+# GIMPS Milestone: Lucas-Lehmer Test for Mersenne Primes
+# Target: Verify all tests below 80 million (102 exponents remaining)
+# M(p) = 2^p - 1 is prime iff Lucas-Lehmer test passes
+
+name: "GIMPS Mersenne Prime Verification"
+description: "Lucas-Lehmer test for Mersenne number primality - targeting 80M milestone"
+
+# GIMPS Current Status (2026-01-09)
+gimps_status:
+  last_updated: "2026-01-09 12:00:17 UTC"
+  
+  verified_below: 79_610_189
+  tested_once_below: 139_011_709
+  
+  milestones:
+    first_check_140m:
+      countdown: 2_790
+      available: 1_513
+      
+    first_check_141m:
+      countdown: 13_238
+      available: 11_702
+      
+    verify_80m:
+      countdown: 102
+      status: "TARGET MILESTONE"
+      description: "Only 102 exponents left to verify all tests below 80 million!"
+      
+    verify_81m:
+      countdown: 10_141
+      available: 9_163
+      
+    verify_M82589933:
+      countdown: 32_968
+      description: "Verify up to M(82589933) - the 51st Mersenne prime"
+      
+    verify_M136279841:
+      countdown: 351_974
+      description: "Verify up to M(136279841) - the largest known Mersenne prime"
+
+# Known Mersenne Primes
+known_mersenne_primes:
+  count: 52
+  
+  recent_discoveries:
+    - exponent: 136_279_841
+      digits: 41_024_320
+      discovered: "2024-10-12"
+      discoverer: "Luke Durant"
+      rank: 1  # Largest known prime
+      
+    - exponent: 82_589_933
+      digits: 24_862_048
+      discovered: "2018-12-07"
+      discoverer: "Patrick Laroche"
+      rank: 2
+      
+    - exponent: 77_232_917  
+      digits: 23_249_425
+      discovered: "2017-12-26"
+      discoverer: "Jon Pace"
+      rank: 3
+
+# Lucas-Lehmer Test Algorithm
+lucas_lehmer:
+  description: "Deterministic test for Mersenne number primality"
+  discovered: "Lucas 1878, proven by Lehmer 1930"
+  
+  algorithm: |
+    Input: prime p
+    Output: True if M(p) = 2^p - 1 is prime
+    
+    function lucas_lehmer(p):
+      if p == 2:
+        return True  # M(2) = 3 is prime
+      
+      M = 2^p - 1
+      s = 4
+      
+      for i in range(p - 2):
+        s = (s * s - 2) % M
+      
+      return s == 0
+  
+  complexity: "O(p² log p) with FFT multiplication"
+  
+  # Example: M(7) = 127
+  example_M7:
+    p: 7
+    M: 127
+    iterations:
+      - i: 0, s: 4
+      - i: 1, s: 14   # (4*4 - 2) % 127
+      - i: 2, s: 67   # (14*14 - 2) % 127  
+      - i: 3, s: 42   # (67*67 - 2) % 127
+      - i: 4, s: 111  # (42*42 - 2) % 127
+      - i: 5, s: 0    # (111*111 - 2) % 127 -> PRIME!
+    result: "M(7) = 127 is prime"
+
+# Supercompilation Application
+supercompilation:
+  task: "Pre-compute Lucas-Lehmer test results for known ranges"
+  
+  # Without supercompilation
+  generic:
+    description: "Test each exponent at runtime"
+    complexity: "O(p² log p) per test"
+    
+  # With supercompilation  
+  specialized:
+    description: "Pre-compute test results for exponent ranges"
+    transformation: "Loop iterations → Precomputed boolean table"
+    use_case: "Verification of known ranges (e.g. below 80M)"
+    
+  # Example specialization
+  example:
+    input: "Verify all primes p in range [79M, 80M]"
+    output: "Precomputed lookup table of (p, is_mersenne_prime)"
+    benefit: "O(1) verification instead of O(p²) computation"
+
+# Test Cases for Verification
+test_cases:
+  # Known Mersenne prime exponents
+  small_mersenne_primes:
+    - p: 2,    M: 3,      prime: true
+    - p: 3,    M: 7,      prime: true  
+    - p: 5,    M: 31,     prime: true
+    - p: 7,    M: 127,    prime: true
+    - p: 13,   M: 8191,   prime: true
+    - p: 17,   M: 131071, prime: true
+    - p: 19,   M: 524287, prime: true
+    
+  # Known composite Mersenne numbers
+  composite_examples:
+    - p: 11,   M: 2047,       factors: "23 × 89"
+    - p: 23,   M: 8388607,    factors: "47 × 178481"
+    - p: 29,   M: 536870911,  factors: "233 × 1103 × 2089"
+
+# Target Computation
+target_80m_milestone:
+  description: "Verify remaining 102 exponents below 80 million"
+  approach: "Use Lucas-Lehmer test with GMP arbitrary precision"
+  estimated_time: "Depends on optimization and hardware"
+  
+  verification_strategy:
+    - "Identify 102 remaining exponents in [79.6M, 80M]"
+    - "Run Lucas-Lehmer test for each"
+    - "Compare against known GIMPS database"
+    - "Report results to contribute to milestone"
+
+# Implementation Notes
+implementation:
+  libraries:
+    - GMP: "Arbitrary precision arithmetic"
+    - OpenMP: "Parallel testing of multiple exponents"
+    - CUDA: "GPU-accelerated modular arithmetic"
+    
+  optimizations:
+    - "FFT-based multiplication for large p"
+    - "Parallel exponent testing"
+    - "Cache-friendly iteration"
+    - "Early termination on composite detection"
+
+# References
+references:
+  gimps: "https://www.mersenne.org/"
+  lucas_lehmer_proof: "https://en.wikipedia.org/wiki/Lucas%E2%80%93Lehmer_primality_test"
+  mersenne_primes: "https://www.mersenne.org/primes/"
+  oeis_mersenne: "A000668"  # Mersenne primes
+  oeis_mersenne_exponents: "A000043"  # Exponents of Mersenne primes
