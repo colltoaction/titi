@@ -1,0 +1,99 @@
+#!/bin/bash
+# GIMPS Hybrid Launcher - Integrates GPU supercompilation with mprime
+# Automatically routes work between GPU and CPU based on exponent size
+
+GIMPS_DIR="$HOME/GitHub/titi-org/titi/gimps"
+GPU_BINARY="../boot/stage0/targets/nvidia/lucas_lehmer_gpu"
+MPRIME_ORIGINAL="./mprime.original"
+GPU_THRESHOLD=100000
+PRECOMPUTED_RANGE_START=79600000
+PRECOMPUTED_RANGE_END=80000000
+
+cd "$GIMPS_DIR" || exit 1
+
+echo "╔════════════════════════════════════════════════════════════╗"
+echo "║  GIMPS Hybrid Launcher - CPU + GPU Supercompilation       ║"
+echo "╚════════════════════════════════════════════════════════════╝"
+echo ""
+
+# Check for GPU capability
+if [ -x "$GPU_BINARY" ]; then
+    echo "✓ GPU supercompilation available"
+    echo "  Threshold: exponents < $GPU_THRESHOLD use GPU"
+    echo "  Precomputed range ready: $PRECOMPUTED_RANGE_START - $PRECOMPUTED_RANGE_END"
+else
+    echo "⚠ GPU binary not found - CPU only mode"
+    echo "  Build with: make test-gpu"
+fi
+
+echo ""
+
+# Function to check and route work
+check_and_route_work() {
+    if [ ! -f worktodo.txt ]; then
+        return
+    fi
+    
+    # Check for work we can handle with GPU
+    while IFS= read -r line; do
+        # Skip comments and worker markers
+        [[ "$line" =~ ^# ]] && continue
+        [[ "$line" =~ ^\[Worker ]] && continue
+        [ -z "$line" ] && continue
+        
+        # Extract exponent
+        if [[ "$line" =~ ([0-9]{1,9}), ]]; then
+            exp="${BASH_REMATCH[1]}"
+            
+            # Check if in GPU range
+            if [ "$exp" -lt "$GPU_THRESHOLD" ] || 
+               ([ "$exp" -ge "$PRECOMPUTED_RANGE_START" ] && [ "$exp" -le "$PRECOMPUTED_RANGE_END" ]); then
+                echo ""
+                echo "┌─────────────────────────────────────────────────────────┐"
+                echo "│ GPU Supercompilation Opportunity Detected!             │"
+                echo "└─────────────────────────────────────────────────────────┘"
+                echo "  Exponent: M($exp)"
+                echo ""
+                read -p "Use GPU supercompilation? [Y/n]: " use_gpu
+                
+                if [[ ! "$use_gpu" =~ ^[Nn] ]]; then
+                    echo ""
+                    echo "Running supercompiled GPU test..."
+                    "$GPU_BINARY" "$exp"
+                    
+                    echo ""
+                    read -p "Remove from worktodo.txt? [y/N]: " remove_work
+                    if [[ "$remove_work" =~ ^[Yy] ]]; then
+                        # Create backup
+                        cp worktodo.txt worktodo.txt.bak
+                        # Remove the line
+                        grep -v "^$line$" worktodo.txt.bak > worktodo.txt
+                        echo "✓ Work removed from queue"
+                    fi
+                    return
+                fi
+            fi
+        fi
+    done < worktodo.txt
+}
+
+# Pre-launch check
+echo "Scanning worktodo.txt for GPU opportunities..."
+check_and_route_work
+
+# Launch mprime
+echo ""
+echo "Starting mprime..."
+echo "  Regular work → CPU (mprime)"
+echo "  Small exponents → GPU supercompilation available"
+echo ""
+echo "Use './mprime --gpu-test <exp>' anytime for instant verification"
+echo ""
+
+# Run original mprime
+if [ -x "$MPRIME_ORIGINAL" ]; then
+    exec "$MPRIME_ORIGINAL" "$@"
+else
+    echo "ERROR: mprime.original not found"
+    exit 1
+fi

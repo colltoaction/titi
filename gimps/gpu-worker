@@ -1,0 +1,184 @@
+#!/bin/bash
+# GIMPS Automatic GPU Worker
+# Processes GIMPS assignments automatically using GPU supercompilation when possible
+
+GIMPS_DIR="$HOME/GitHub/titi-org/titi/gimps"
+GPU_DIR="$HOME/GitHub/titi-org/titi/boot/stage0/targets/nvidia"
+WORKTODO="$GIMPS_DIR/worktodo.txt"
+RESULTS="$GIMPS_DIR/results.txt"
+GPU_LOG="$GIMPS_DIR/gpu_worker.log"
+GPU_THRESHOLD=100000
+
+cd "$GIMPS_DIR" || exit 1
+
+log() {
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*" | tee -a "$GPU_LOG"
+}
+
+# Extract exponent from work line
+extract_exponent() {
+    local line="$1"
+    # Handle multiple formats: Test=, PRP=, DoubleCheck=
+    if [[ "$line" =~ ,([0-9]+), ]] || [[ "$line" =~ ^[^=]+=([0-9]+) ]]; then
+        echo "${BASH_REMATCH[1]}"
+    fi
+}
+
+# Process a single work item with GPU
+process_gpu_work() {
+    local work_line="$1"
+    local exp=$(extract_exponent "$work_line")
+    
+    if [ -z "$exp" ]; then
+        log "ERROR: Could not extract exponent from: $work_line"
+        return 1
+    fi
+    
+    log "Processing M($exp) with GPU supercompilation"
+    
+    # Run supercompiled test
+    local output=$("$GPU_DIR/lucas_lehmer_gpu" "$exp" 2>&1)
+    local exit_code=$?
+    
+    if [ $exit_code -ne 0 ]; then
+        log "ERROR: GPU test failed for M($exp)"
+        return 1
+    fi
+    
+    # Extract result
+    if echo "$output" | grep -q "is PRIME"; then
+        local result="PRIME"
+    elif echo "$output" | grep -q "is COMPOSITE"; then
+        result="COMPOSITE"
+    else
+        log "ERROR: Could not determine result for M($exp)"
+        return 1
+    fi
+    
+    # Format and save result
+    local timestamp=$(date '+%a %b %d %H:%M:%S %Y')
+    local result_line="LL-$exp,TITI-GPU-Supercompiled,$result,$(echo "$output" | grep "Time:" | awk '{print $2}'),[$timestamp]"
+    
+    echo "$result_line" >> "$RESULTS"
+    log "✓ M($exp) is $result - Result saved"
+    
+    # Log full output for debugging
+    echo "$output" >> "$GPU_LOG"
+    
+    return 0
+}
+
+# Main worker loop
+worker_loop() {
+    log "╔════════════════════════════════════════════════════════════╗"
+    log "║  GIMPS Automatic GPU Worker Started                       ║"
+    log "╚════════════════════════════════════════════════════════════╝"
+    log "Mode: Automatic processing of exponents < $GPU_THRESHOLD"
+    log "Worktodo: $WORKTODO"
+    log ""
+    
+    while true; do
+        # Find GPU-eligible work
+        if [ -f "$WORKTODO" ]; then
+            local processed=0
+            local temp_file=$(mktemp)
+            
+            while IFS= read -r line; do
+                # Skip comments and markers
+                if [[ "$line" =~ ^# ]] || [[ "$line" =~ ^\[Worker ]] || [ -z "$line" ]; then
+                    echo "$line" >> "$temp_file"
+                    continue
+                fi
+                
+                local exp=$(extract_exponent "$line")
+                
+                if [ -n "$exp" ] && [ "$exp" -lt "$GPU_THRESHOLD" ]; then
+                    log "Found GPU-eligible work: M($exp)"
+                    
+                    if process_gpu_work "$line"; then
+                        log "Work completed, removing from queue"
+                        processed=$((processed + 1))
+                    else
+                        log "Failed to process, keeping in queue"
+                        echo "$line" >> "$temp_file"
+                    fi
+                else
+                    # Keep work for regular mprime
+                    echo "$line" >> "$temp_file"
+                fi
+            done < "$WORKTODO"
+            
+            # Update worktodo.txt
+            mv "$temp_file" "$WORKTODO"
+            
+            if [ $processed -gt 0 ]; then
+                log "Processed $processed work item(s) this cycle"
+            fi
+        fi
+        
+        # Wait before next check
+        sleep 10
+    done
+}
+
+# Command interface
+case "${1:-start}" in
+    start)
+        log "Starting automatic GPU worker..."
+        worker_loop
+        ;;
+    
+    daemon)
+        log "Starting GPU worker in background..."
+        nohup "$0" start > /dev/null 2>&1 &
+        echo $! > "$GIMPS_DIR/gpu_worker.pid"
+        log "Worker PID: $!"
+        echo "GPU worker started in background (PID: $!)"
+        echo "View log: tail -f $GPU_LOG"
+        ;;
+    
+    stop)
+        if [ -f "$GIMPS_DIR/gpu_worker.pid" ]; then
+            pid=$(cat "$GIMPS_DIR/gpu_worker.pid")
+            kill "$pid" 2>/dev/null && log "Worker stopped (PID: $pid)"
+            rm "$GIMPS_DIR/gpu_worker.pid"
+        else
+            echo "No PID file found"
+        fi
+        ;;
+    
+    status)
+        echo "=== GPU Worker Status ==="
+        if [ -f "$GIMPS_DIR/gpu_worker.pid" ]; then
+            pid=$(cat "$GIMPS_DIR/gpu_worker.pid")
+            if ps -p "$pid" > /dev/null 2>&1; then
+                echo "✓ Running (PID: $pid)"
+            else
+                echo "✗ Not running (stale PID file)"
+                rm "$GIMPS_DIR/gpu_worker.pid"
+            fi
+        else
+            echo "✗ Not running"
+        fi
+        echo ""
+        echo "Recent log entries:"
+        tail -10 "$GPU_LOG" 2>/dev/null || echo "No log yet"
+        ;;
+    
+    *)
+        echo "GIMPS Automatic GPU Worker"
+        echo ""
+        echo "Usage: $0 {start|daemon|stop|status}"
+        echo ""
+        echo "  start  - Run worker in foreground"
+        echo "  daemon - Run worker in background"
+        echo "  stop   - Stop background worker"
+        echo "  status - Show worker status"
+        echo ""
+        echo "Configuration:"
+        echo "  GPU Threshold: $GPU_THRESHOLD"
+        echo "  Work queue: $WORKTODO"
+        echo "  Results: $RESULTS"
+        exit 1
+        ;;
+esac
