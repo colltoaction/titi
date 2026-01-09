@@ -21,6 +21,7 @@
 "||"              return SH_SH_OR;
 ">"               return SH_SH_GT;
 ">>"              return SH_SH_GTGT;
+"|"               return SH_SH_PIPE;
 "cd"              return SH_CD;
 "chroot"          return SH_CHROOT;
 "exit"            return SH_EXIT;
