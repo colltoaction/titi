@@ -20,9 +20,17 @@ log() {
 # Parse work assignment and extract exponent
 parse_work() {
     local work_line="$1"
-    # Format: Test=...,exponent,... or PRP=...,exponent,...
-    if [[ "$work_line" =~ Test=.*,([0-9]+), ]] || [[ "$work_line" =~ PRP=.*,([0-9]+), ]]; then
+    
+    # Test=ID,Exponent,... or DoubleCheck=ID,Exponent,...
+    if [[ "$work_line" =~ ^(Test|DoubleCheck)=[^,]+,([0-9]+), ]]; then
+        echo "${BASH_REMATCH[2]}"
+        return
+    fi
+    
+    # PRP=ID,k,b,n,c,... (Mersenne: k=1, b=2 => n is exponent)
+    if [[ "$work_line" =~ ^PRP=[^,]+,1,2,([0-9]+), ]]; then
         echo "${BASH_REMATCH[1]}"
+        return
     fi
 }
 

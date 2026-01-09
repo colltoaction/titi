@@ -51,3 +51,17 @@ hello_bin
 *.bin
 *.hex
 *.elf
+
+# GIMPS
+gimps/mprime
+gimps/mprime.original
+gimps/mprime-build/
+gimps/p*
+gimps/libgmp*
+gimps/*.pid
+gimps/*.tar.gz
+gimps/results.txt
+gimps/worktodo.txt
+gimps/prime.log
+boot/stage0/targets/nvidia/lucas_lehmer_gpu
+boot/stage0/targets/nvidia/lucas_lehmer_posit

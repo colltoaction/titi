@@ -12,7 +12,7 @@ echo ""
 
 # CPU Status
 echo "=== CPU Status (mprime for GIMPS Discovery) ==="
-if pgrep -x mprime > /dev/null; then
+if pgrep -f "mprime" > /dev/null; then
     ps aux | grep -E "PID|mprime" | grep -v grep | head -2
     echo ""
     echo "Latest work from prime.log:"
