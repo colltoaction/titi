@@ -1,7 +1,8 @@
 # NVIDIA RTX Target Makefile
 # Part of Titi Stage 0 Bootstrap
 
-CC = cc
+TITI_BIN = ../../../../bin
+CC = $(TITI_BIN)/cc
 CFLAGS = -Wall -Wextra -pedantic -std=c11 -I.
 
 BINS = synthesis_cuda titi_cuda_run titi-cuda-cc
@@ -24,11 +25,11 @@ titi-cuda-cc: titi_cuda_cc.c
 
 # Supercompiled Lucas-Lehmer for GPU
 lucas_lehmer_gpu: lucas_lehmer_gpu.c
-	$(CC) $(CFLAGS) -O3 $^ -o $@ -lcuda -lgmp -ldl
+	$(CC) $(CFLAGS) -O3 $^ -o $@ -lgmp -ldl
 
 # Lucas-Lehmer with Posit arithmetic
 lucas_lehmer_posit: lucas_lehmer_posit.c
-	$(CC) $(CFLAGS) -O3 $^ -o $@ -lcuda -lgmp -ldl
+	$(CC) $(CFLAGS) -O3 $^ -o $@ -lgmp -ldl
 
 # Run the TITI RTX bootstrap sequence
 run: all

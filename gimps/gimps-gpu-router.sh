@@ -19,30 +19,35 @@ log() {
 
 # Parse work assignment and extract exponent
 parse_work() {
-    local work_line="$1"
+    work_line="$1"
     
-    # Test=ID,Exponent,... or DoubleCheck=ID,Exponent,...
-    if [[ "$work_line" =~ ^(Test|DoubleCheck)=[^,]+,([0-9]+), ]]; then
-        echo "${BASH_REMATCH[2]}"
+    # Try Test/DoubleCheck format: Test=ID,Exponent,...
+    exp=$(echo "$work_line" | sed -n 's/^\(Test\|DoubleCheck\)=[^,]*,\([0-9]\+\),.*/\2/p')
+    if [ -n "$exp" ]; then
+        echo "$exp"
         return
     fi
     
-    # PRP=ID,k,b,n,c,... (Mersenne: k=1, b=2 => n is exponent)
-    if [[ "$work_line" =~ ^PRP=[^,]+,1,2,([0-9]+), ]]; then
-        echo "${BASH_REMATCH[1]}"
-        return
+    # Try PRP format: PRP=ID,k,b,n,c... -> n is exponent (4th field)
+    # Check if k=1 (2nd) and b=2 (3rd field)
+    if echo "$work_line" | grep -q "^PRP=[^,]*,.1,2,"; then
+        exp=$(echo "$work_line" | cut -d, -f5)
+        if [ -n "$exp" ]; then
+            echo "$exp"
+            return
+        fi
     fi
 }
 
 # Check if exponent should use GPU
 should_use_gpu() {
-    local exp=$1
+    exp=$1
     [ "$exp" -lt "$GPU_THRESHOLD" ]
 }
 
 # Run supercompiled test on GPU
 run_gpu_test() {
-    local exp=$1
+    exp=$1
     log "Running supercompiled GPU test for M($exp)"
     
     if [ ! -x "$GPU_BINARY" ]; then
@@ -51,24 +56,28 @@ run_gpu_test() {
     fi
     
     # Run the test and capture result
-    local output=$("$GPU_BINARY" "$exp" 2>&1)
-    local result=$(echo "$output" | grep -oP "Result: M\($exp\) is \K(PRIME|COMPOSITE)")
+    output=$("$GPU_BINARY" "$exp" 2>&1)
     
-    if [ -n "$result" ]; then
-        # Format result for GIMPS
-        local timestamp=$(date '+%a %b %d %H:%M:%S %Y')
-        if [ "$result" = "PRIME" ]; then
-            echo "LL($exp) PRIME [TITI-GPU-Supercompiled] [$timestamp]" >> "$RESULTS"
-            log "✓ M($exp) is PRIME (GPU verified)"
-        else
-            echo "LL($exp) COMPOSITE [TITI-GPU-Supercompiled] [$timestamp]" >> "$RESULTS"
-            log "✓ M($exp) is COMPOSITE (GPU verified)"
-        fi
-        return 0
+    # Extract result using grep
+    if echo "$output" | grep -q "is PRIME"; then
+        result="PRIME"
+    elif echo "$output" | grep -q "is COMPOSITE"; then
+        result="COMPOSITE"
     else
         log "ERROR: GPU test failed for M($exp)"
         return 1
     fi
+    
+    # Format result for GIMPS
+    timestamp=$(date '+%a %b %d %H:%M:%S %Y')
+    if [ "$result" = "PRIME" ]; then
+        echo "LL($exp) PRIME [TITI-GPU-Supercompiled] [$timestamp]" >> "$RESULTS"
+        log "✓ M($exp) is PRIME (GPU verified)"
+    else
+        echo "LL($exp) COMPOSITE [TITI-GPU-Supercompiled] [$timestamp]" >> "$RESULTS"
+        log "✓ M($exp) is COMPOSITE (GPU verified)"
+    fi
+    return 0
 }
 
 # Monitor worktodo.txt and route work
@@ -80,15 +89,15 @@ monitor_work() {
     log "Monitoring: $WORKTODO"
     log ""
     
-    local last_work=""
+    last_work=""
     
     while true; do
         if [ -f "$WORKTODO" ]; then
-            # Read current work (skip comments and worker markers)
-            local current_work=$(grep -v "^#" "$WORKTODO" | grep -v "^\[Worker" | head -1)
+            # Read first actual work line
+            current_work=$(grep -v "^#" "$WORKTODO" | grep -v "^\[Worker" | head -1)
             
             if [ -n "$current_work" ] && [ "$current_work" != "$last_work" ]; then
-                local exp=$(parse_work "$current_work")
+                exp=$(parse_work "$current_work")
                 
                 if [ -n "$exp" ]; then
                     log "New work detected: M($exp)"
@@ -96,9 +105,8 @@ monitor_work() {
                     if should_use_gpu "$exp"; then
                         log "→ Routing to GPU (supercompiled)"
                         
-                        # Remove from worktodo
-                        cp "$WORKTODO" "$WORKTODO.bak"
-                        grep -v "^$current_work" "$WORKTODO.bak" > "$WORKTODO"
+                        # Remove from worktodo (safe update)
+                        grep -vF "$current_work" "$WORKTODO" > "$WORKTODO.tmp" && mv "$WORKTODO.tmp" "$WORKTODO"
                         
                         # Run on GPU
                         if run_gpu_test "$exp"; then
@@ -123,7 +131,8 @@ monitor_work() {
 }
 
 # Main entry point
-case "${1:-monitor}" in
+cmd=${1:-monitor}
+case "$cmd" in
     monitor)
         monitor_work
         ;;

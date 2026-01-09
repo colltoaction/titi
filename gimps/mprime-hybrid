@@ -35,43 +35,64 @@ check_and_route_work() {
     fi
     
     # Check for work we can handle with GPU
-    while IFS= read -r line; do
+    # Use a temp file because pipe creates a subshell, preventing 'return' logic
+    tmp_work="worktodo.tmp.$$"
+    
+    while IFS= read -r line || [ -n "$line" ]; do
         # Skip comments and worker markers
-        [[ "$line" =~ ^# ]] && continue
-        [[ "$line" =~ ^\[Worker ]] && continue
-        [ -z "$line" ] && continue
+        case "$line" in
+            \#*|\[Worker*|"") continue ;;
+        esac
         
-        # Extract exponent
-        if [[ "$line" =~ ([0-9]{1,9}), ]]; then
-            exp="${BASH_REMATCH[1]}"
+        # Extract exponent using sed
+        exp=$(echo "$line" | sed -n 's/.*, \?\([0-9]\{1,9\}\),.*/\1/p')
+        # Also try simpler format: Test=ID,Exponent,
+        if [ -z "$exp" ]; then
+             exp=$(echo "$line" | sed -n 's/^\(Test\|DoubleCheck\)=[^,]*,\([0-9]\+\),.*/\2/p')
+        fi
+        
+        if [ -n "$exp" ]; then
+            # Check if in GPU range (sh arithmetic)
+            is_gpu_eligible=0
+            if [ "$exp" -lt "$GPU_THRESHOLD" ]; then
+                is_gpu_eligible=1
+            elif [ "$exp" -ge "$PRECOMPUTED_RANGE_START" ] && [ "$exp" -le "$PRECOMPUTED_RANGE_END" ]; then
+                is_gpu_eligible=1
+            fi
             
-            # Check if in GPU range
-            if [ "$exp" -lt "$GPU_THRESHOLD" ] || 
-               ([ "$exp" -ge "$PRECOMPUTED_RANGE_START" ] && [ "$exp" -le "$PRECOMPUTED_RANGE_END" ]); then
+            if [ "$is_gpu_eligible" -eq 1 ]; then
                 echo ""
                 echo "┌─────────────────────────────────────────────────────────┐"
                 echo "│ GPU Supercompilation Opportunity Detected!             │"
                 echo "└─────────────────────────────────────────────────────────┘"
                 echo "  Exponent: M($exp)"
                 echo ""
-                read -p "Use GPU supercompilation? [Y/n]: " use_gpu
                 
-                if [[ ! "$use_gpu" =~ ^[Nn] ]]; then
-                    echo ""
-                    echo "Running supercompiled GPU test..."
-                    "$GPU_BINARY" "$exp"
-                    
-                    echo ""
-                    read -p "Remove from worktodo.txt? [y/N]: " remove_work
-                    if [[ "$remove_work" =~ ^[Yy] ]]; then
-                        # Create backup
-                        cp worktodo.txt worktodo.txt.bak
-                        # Remove the line
-                        grep -v "^$line$" worktodo.txt.bak > worktodo.txt
-                        echo "✓ Work removed from queue"
-                    fi
-                    return
-                fi
+                # POSIX read prompt
+                printf "Use GPU supercompilation? [Y/n]: "
+                read use_gpu
+                
+                case "$use_gpu" in
+                    [Nn]*) ;;
+                    *)
+                        echo ""
+                        echo "Running supercompiled GPU test..."
+                        "$GPU_BINARY" "$exp"
+                        
+                        echo ""
+                        printf "Remove from worktodo.txt? [y/N]: "
+                        read remove_work
+                        case "$remove_work" in
+                            [Yy]*)
+                                # Remove line safely
+                                grep -vF "$line" worktodo.txt > worktodo.txt.tmp && mv worktodo.txt.tmp worktodo.txt
+                                echo "✓ Work removed from queue"
+                                return 0
+                                ;;
+                        esac
+                        return 0
+                        ;;
+                esac
             fi
         fi
     done < worktodo.txt

@@ -102,7 +102,10 @@ void generate_specialized_ptx(char *buf, size_t size, unsigned long p, int is_pr
 
 // CPU Lucas-Lehmer for partial evaluation
 int cpu_lucas_lehmer(unsigned long p) {
-    if (p == 2) return 1;
+    if (p <= 2) {
+        if (p == 2) return 1;
+        return 0; // M(1) is not prime
+    }
     
     mpz_t M, s, temp;
     mpz_init(M);
@@ -113,6 +116,7 @@ int cpu_lucas_lehmer(unsigned long p) {
     mpz_sub_ui(M, M, 1);
     mpz_set_ui(s, 4);
     
+    // Safety check for p < 3 handled above, so p-2 is safe
     for (unsigned long i = 0; i < p - 2; i++) {
         mpz_mul(temp, s, s);
         mpz_sub_ui(temp, temp, 2);

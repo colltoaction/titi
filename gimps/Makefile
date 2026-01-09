@@ -1,16 +1,23 @@
 # GIMPS + TITI Supercompilation Makefile
-# Builds mprime with integrated GPU Lucas-Lehmer acceleration
+# TITI Toolchain
+TITI_BIN = ../bin
+CC = $(TITI_BIN)/cc
+SHELL = /bin/bash
+MAKE = $(TITI_BIN)/make
 
-TITI_GPU_DIR = ../boot/stage0/targets/nvidia
+# Build Configuration
+CFLAGS = -O3 -Wall -Wextra
+TARGET = mprime
+WRAPPER = mprime_wrapper.c
+GPU_TARGET = lucas_lehmer_gpu
+GPU_DIR = ../boot/stage0/targets/nvidia
 BUILD_DIR = mprime-build
-CC = gcc
-CFLAGS = -std=c11 -O3 -Wall -Wextra
 LDFLAGS = -lcuda -lgmp -ldl
 
 # Binaries
 MPRIME_ORIG = mprime.original
 MPRIME_GPU = mprime
-LUCAS_LEHMER_GPU = $(TITI_GPU_DIR)/lucas_lehmer_gpu
+LUCAS_LEHMER_GPU = $(GPU_DIR)/lucas_lehmer_gpu
 
 .PHONY: all clean supercompile test test-gpu help
 
@@ -30,9 +37,9 @@ help:
 	@echo ""
 
 # Build supercompiled lucas_lehmer_gpu
-$(LUCAS_LEHMER_GPU): $(TITI_GPU_DIR)/lucas_lehmer_gpu.c
+$(LUCAS_LEHMER_GPU): $(GPU_DIR)/lucas_lehmer_gpu.c
 	@echo "[BUILD] Compiling supercompiled Lucas-Lehmer GPU..."
-	@cd $(TITI_GPU_DIR) && $(MAKE) lucas_lehmer_gpu
+	@cd $(GPU_DIR) && $(MAKE) lucas_lehmer_gpu
 
 # Create integrated mprime binary
 supercompile: $(LUCAS_LEHMER_GPU)
