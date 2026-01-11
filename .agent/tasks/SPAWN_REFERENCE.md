@@ -75,7 +75,7 @@ cd /path/to/titi
 ./.agent/tasks/jules_env_setup.sh
 ```
 
-This ensures Jules works in `titi-sh` with proper environment.
+This ensures Jules works in `sh` with proper environment.
 
 ## Monitoring Progress
 

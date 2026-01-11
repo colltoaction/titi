@@ -1,0 +1,44 @@
+%YAML 1.2
+--- !titi
+name: memory_category
+description: "Categorical definition of Memory Management"
+type: category-definition
+
+# Objects: Regions and Pointers
+objects:
+  - id: region
+    attributes: [base: address, size: bytes, used: bytes]
+  - id: pointer
+    attributes: [addr: address, tag: type_tag]
+  - id: block
+    attributes: [header: metadata, data: bytes]
+
+# Morphisms: Allocation and Transformation
+morphisms:
+  - id: malloc
+    dom: bytes
+    cod: pointer
+    logic: "Find or create a block of size 'bytes' in a region"
+
+  - id: free
+    dom: pointer
+    cod: void
+    logic: "Release block and potentially merge regions (Monoid of regions)"
+
+  - id: realloc
+    dom: [pointer, bytes]
+    cod: pointer
+    composition:
+      - malloc(bytes)
+      - memcpy(dom.pointer, cod.pointer, min(dom.bytes, old_size))
+      - free(dom.pointer)
+
+  - id: alignment
+    dom: address
+    cod: address
+    logic: "(addr + mask) & ~mask"
+
+# Memory Model Monoild
+monoid:
+  unit: empty_region
+  multiplication: merge_adjacent_regions

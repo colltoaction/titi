@@ -1,0 +1,6 @@
+%YAML 1.2
+--- !titi
+name: 06_fpga_flash
+boot:
+  flash:
+    - flash_fpga

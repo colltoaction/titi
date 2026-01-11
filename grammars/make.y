@@ -6,8 +6,8 @@
 #include "m_util.h"
 %}
 
-%define api.prefix {m_}
-%define api.token.prefix {M_}
+%define api.prefix "m_"
+%define api.token.prefix "M_"
 %define api.value.type {union NodeUnion}
 
 %token <str> VAR TARGET CMD WORD

@@ -13,6 +13,8 @@ typedef struct ShRedir {
 // Global state for execution control
 extern int sh_last_status;
 extern int sh_skip;
+extern int sh_errexit;
+extern int sh_nounset;
 
 // AST Node Types
 typedef enum { SH_ATOM_CMD, SH_ATOM_PIPE, SH_ATOM_BUILTIN } ShAtomType;
@@ -33,7 +35,8 @@ typedef struct ShPipe {
     ShAtom *right;
 } ShPipe;
 
-typedef enum { SH_BUILTIN_CD, SH_BUILTIN_CHROOT, SH_BUILTIN_EXIT } ShBuiltinType;
+typedef enum { SH_BUILTIN_CD, SH_BUILTIN_CHROOT, SH_BUILTIN_EXIT, SH_BUILTIN_SET, SH_BUILTIN_YAML, SH_BUILTIN_HISTORY } ShBuiltinType;
+
 
 typedef struct ShBuiltin {
     ShAtom base;

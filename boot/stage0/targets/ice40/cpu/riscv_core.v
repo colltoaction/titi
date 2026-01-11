@@ -2,7 +2,7 @@
  * Titi RISC-V RV32I Minimal Core
  * Optimized for Lattice iCE40 FPGA
  *
- * Implements a subset of RV32I necessary for bootstrapping titi-sh.
+ * Implements a subset of RV32I necessary for bootstrapping sh.
  * - 3-stage pipeline: IF -> ID/EX -> WB
  * - Shared Instruction/Data Bus (Von Neumann, modified)
  * - Timer interrupt support for preemptive scheduling

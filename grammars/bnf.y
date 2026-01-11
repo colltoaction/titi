@@ -6,8 +6,8 @@
 #include "bnf_util.h"
 %}
 
-%define api.prefix {b_}
-%define api.token.prefix {B_}
+%define api.prefix "b_"
+%define api.token.prefix "B_"
 %define api.value.type {union NodeUnion}
 
 %token <str> NAME STRING

@@ -1,0 +1,6 @@
+%YAML 1.2
+--- !titi
+name: 03_ututo_run
+boot:
+  ututo:
+    - ututo_run

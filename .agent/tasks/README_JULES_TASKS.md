@@ -18,12 +18,12 @@ cd /path/to/titi
 
 This script will:
 1. ✅ Build `bin/titi` (multi-parser binary)
-2. ✅ Build `bin/titi-sh` (grammar-based shell)
+2. ✅ Build `bin/sh` (grammar-based shell)
 3. ✅ Set up Stage 1 tools (`bin/make`, `bin/cc`)
 4. ✅ Configure environment variables (`TITI_ROOT`, `PATH`, `SHELL`)
-5. ✅ **Start `titi-sh` as the working shell**
+5. ✅ **Start `sh` as the working shell**
 
-All development work should be done within the `titi-sh` environment to ensure:
+All development work should be done within the `sh` environment to ensure:
 - Consistent shell behavior
 - Access to bootstrapped tools
 - Proper PATH configuration

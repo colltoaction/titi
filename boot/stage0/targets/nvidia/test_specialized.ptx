@@ -1,0 +1,19 @@
+.version 7.0
+.target sm_50
+.address_size 64
+
+.visible .entry titi_kernel(
+    .param .u64 out_ptr
+)
+{
+    .reg .u64 %rd<2>;
+    .reg .u64 %r1;
+
+    ld.param.u64 %rd1, [out_ptr];
+
+    // Supercompiled: Result pre-computed at compile-time
+    mov.u64 %r1, 0x6eb344e7ceeda9c9;
+    st.global.u64 [%rd1], %r1;
+
+    ret;
+}

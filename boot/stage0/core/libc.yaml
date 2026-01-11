@@ -1,0 +1,46 @@
+%YAML 1.2
+--- !titi
+name: libc_category
+description: "Categorical definition of Standard Library Functions"
+type: category-definition
+
+# Objects: Data Types
+objects:
+  - id: string
+    type: sequence(char)
+  - id: buffer
+    type: sequence(byte)
+  - id: format_specifier
+    type: template
+
+# Morphisms: String and Data Manipulation
+morphisms:
+  - id: strlen
+    dom: string
+    cod: int
+    property: "count(elements) until terminal_null"
+
+  - id: strcpy
+    dom: [string, string]
+    cod: string
+    logic: "unrolled_loop: dest[i] = src[i]"
+
+  - id: strcmp
+    dom: [string, string]
+    cod: bool
+    property: "equality of sequences"
+
+  - id: printf
+    dom: [format_specifier, list(any)]
+    cod: void
+    composition:
+      - parse_template
+      - map_types_to_strings
+      - stream_to_console
+
+# Functors: Specialized Implementations
+functors:
+  - id: libc_to_simd
+    dom: libc_category
+    cod: vector_isa
+    desc: "Map string operations to vector instructions (e.g. AVX/NEON)"

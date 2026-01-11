@@ -12,10 +12,10 @@ if [ ! -f "Makefile" ] || [ ! -d "boot" ]; then
     exit 1
 fi
 
-# 2. Build bin/titi-sh if not present
-if [ ! -f "bin/titi-sh" ]; then
-    echo "Building bin/titi-sh..."
-    make bin/titi-sh
+# 2. Build bin/sh if not present
+if [ ! -f "bin/sh" ]; then
+    echo "Building bin/sh..."
+    make bin/sh
 fi
 
 # 3. Build bin/titi if not present
@@ -35,11 +35,11 @@ mkdir -p var/tmp
 # 6. Set up environment variables
 export TITI_ROOT="$(pwd)"
 export PATH="$TITI_ROOT/bin:$TITI_ROOT/boot/stage1/bin:$PATH"
-export SHELL="$TITI_ROOT/bin/titi-sh"
+export SHELL="$TITI_ROOT/bin/sh"
 
-# 7. Verify titi-sh works
-echo "Testing titi-sh..."
-echo "echo 'titi-sh ready'" | ./bin/titi-sh -c "cat"
+# 7. Verify sh works
+echo "Testing sh..."
+echo "echo 'sh ready'" | ./bin/sh -c "cat"
 
 # 8. Display environment
 echo ""
@@ -51,8 +51,8 @@ echo ""
 echo "Available tools:"
 ls -1 bin/ boot/stage1/bin/ 2>/dev/null | sort -u | sed 's/^/  - /'
 echo ""
-echo "=== Starting titi-sh ==="
+echo "=== Starting sh ==="
 echo ""
 
-# 9. Start titi-sh for Jules
-exec ./bin/titi-sh
+# 9. Start sh for Jules
+exec ./bin/sh

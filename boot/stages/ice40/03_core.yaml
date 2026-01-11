@@ -1,0 +1,6 @@
+%YAML 1.2
+--- !titi
+name: 03_core_utils
+boot:
+  build_core:
+    - sh: "make -C boot/stage0 core"

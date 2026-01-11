@@ -4,7 +4,7 @@ import subprocess
 import yaml
 import sys
 
-TEST_DIR = "tests/yaml-test-suite/src"
+TEST_DIR = "../yaml-test-suite/src"
 PARSER = os.environ.get("PARSER", "./titi")
 
 passed = 0
@@ -52,7 +52,6 @@ for filepath in files:
             expected_fail = test_def.get('fail', False)
             
             # Run the parser
-            print(f"DEBUG INPUT for {filename}:\n{yaml_input}\n---")
             proc = subprocess.run([PARSER], input=yaml_input.encode('utf-8'), capture_output=True)
             
             if expected_fail:

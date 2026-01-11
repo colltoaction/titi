@@ -5,8 +5,8 @@
 #include "parser_api.h"
 %}
 
-%define api.prefix {l_}
-%define api.token.prefix {L_}
+%define api.prefix "l_"
+%define api.token.prefix "L_"
 %define api.value.type {union NodeUnion}
 
 %token <str> STRING

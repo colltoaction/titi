@@ -8,6 +8,8 @@ category: boot_process
 objects:
   - id: null_state
     description: "Before initialization"
+  - id: core_definitions
+    description: "Categorical core logic (Automata, Build, Shell, Memory, Libc)"
   - id: stage0_env
     description: "Stage 0 environment initialized"
   - id: stage0_loaded
@@ -37,8 +39,14 @@ objects:
 
 morphisms:
   # Stage 0: Bootstrap
-  - id: init
+  - id: load_core
     dom: null_state
+    cod: core_definitions
+    type: shell_command
+    action: "load_categorical_logic boot/stage0/core/*.yaml"
+
+  - id: init
+    dom: core_definitions
     cod: stage0_env
     type: shell_command
     action: "mkdir -p boot/src boot/bin"
@@ -111,7 +119,42 @@ morphisms:
     type: titi_process
     action: "titi --rebuild"
 
+categories:
+  - id: ice40_boot
+    stages: [common/00_categorical, common/01_env, ice40/02_load, ice40/03_core, ice40/04_pcf, ice40/05_synth, ice40/06_flash, ice40/07_uart]
+  - id: qemu_boot
+    stages: [common/00_categorical, common/01_env, qemu/02_build, qemu/03_run]
+  - id: nvidia_boot
+    stages: [common/00_categorical, common/01_env, nvidia/02_build, nvidia/03_run]
+  - id: arm64_boot
+    stages: [common/00_categorical, common/01_env, arm64/03_rapidhash, arm64/02_build, arm64/04_run]
+  - id: ututo_boot
+    stages: [common/00_categorical, common/01_env, ututo/02_build, ututo/03_run]
+  - id: gwbasic_boot
+    stages: [common/00_categorical, common/01_env, gwbasic/02_build, gwbasic/03_run]
+
 composition:
-  - stage0: [init, load, compile, generate, flash, uart]
-  - stage1: [prep, cc_gen, cc_build, make_build, titi_build]
-  - stage2: [rebuild]
+  - ice40:
+      - stage0: [*ice40_boot]
+      - stage1: [common/11_prep, common/12_gen, common/13_cc, common/14_make, common/15_titi]
+      - stage2: [common/21_verify]
+  - qemu:
+      - stage0: [*qemu_boot]
+      - stage1: [common/11_prep, common/12_gen, common/13_cc, common/14_make, common/15_titi]
+      - stage2: [common/21_verify]
+  - nvidia:
+      - stage0: [*nvidia_boot]
+      - stage1: [common/11_prep, common/12_gen, common/13_cc, common/14_make, common/15_titi]
+      - stage2: [common/21_verify]
+  - arm64:
+      - stage0: [*arm64_boot]
+      - stage1: [common/11_prep, common/12_gen, common/13_cc, common/14_make, common/15_titi]
+      - stage2: [common/21_verify]
+  - ututo:
+      - stage0: [*ututo_boot]
+      - stage1: [common/11_prep, common/12_gen, common/13_cc, common/14_make, common/15_titi]
+      - stage2: [common/21_verify]
+  - gwbasic:
+      - stage0: [*gwbasic_boot]
+      - stage1: [common/11_prep, common/12_gen, common/13_cc, common/14_make, common/15_titi]
+      - stage2: [common/21_verify]

@@ -1,0 +1,6 @@
+%YAML 1.2
+--- !titi
+name: 13_cc_build
+boot:
+  cc:
+    - cc_build

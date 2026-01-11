@@ -1,0 +1,6 @@
+%YAML 1.2
+--- !titi
+name: 14_make_build
+boot:
+  make:
+    - make_build

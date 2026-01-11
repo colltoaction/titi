@@ -5,7 +5,7 @@ int yylex();
 void yyerror(const char* s);
 %}
 
-%define api.token.prefix {Y_}
+%define api.token.prefix "Y_"
 %define api.value.type {union NodeUnion}
 
 %token ID TAG CODE

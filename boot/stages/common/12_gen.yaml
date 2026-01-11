@@ -1,0 +1,6 @@
+%YAML 1.2
+--- !titi
+name: 12_lex_yacc_gen
+boot:
+  gen:
+    - cc_gen

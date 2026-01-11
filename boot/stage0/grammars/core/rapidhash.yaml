@@ -1,0 +1,32 @@
+%YAML 1.2
+--- !titi
+name: rapidhash_logic
+morphisms:
+  initialization:
+    tag: "id"
+    op: "mix"
+    args: ["seed", "secret[2]", "secret[1]"]
+  
+  processing:
+    tag: "tensor"
+    rules:
+      - size <= 16: "small_strategy"
+      - size > 112: "large_strategy"
+      - else: "medium_strategy"
+  
+  specialization:
+    - length: 8
+      target: "arm64"
+      strategy: "unroll"
+    - length: 16
+      target: "arm64"
+      strategy: "unroll"
+    - length: 32
+      target: "arm64"
+      strategy: "unroll"
+    - length: 64
+      target: "arm64"
+      strategy: "unroll"
+    - length: 128
+      target: "arm64"
+      strategy: "unroll"

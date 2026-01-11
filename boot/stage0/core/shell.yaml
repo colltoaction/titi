@@ -1,0 +1,59 @@
+%YAML 1.2
+--- !titi
+name: shell_category
+description: "Categorical definition of Shell Command Execution"
+type: category-definition
+
+# Objects: Environments and Streams
+objects:
+  - id: environment
+    attributes: [variables: map(string, string), cwd: string]
+  - id: stream
+    attributes: [fd: int, buffer: string]
+  - id: command_node
+    attributes: [args: list(string), type: enum(BUILTIN, EXEC, PIPE, REDIR)]
+
+# Morphisms: Program Composition
+morphisms:
+  - id: sh_exec
+    dom: [command_node, environment]
+    cod: environment
+    desc: "Execute a command and return updated environment (exit code)"
+
+  - id: sh_pipe
+    dom: [command_node, command_node]
+    cod: command_node
+    logic: "Connect first.stdout -> second.stdin"
+
+  - id: sh_redirect
+    dom: [command_node, stream]
+    cod: command_node
+    logic: "Link command_node stream to target stream (file/pipe)"
+
+  - id: sh_expand
+    dom: [string, environment]
+    cod: string
+    logic: "Perform shell expansion ($VAR, *, etc.)"
+
+# Builtin Morphisms
+builtins:
+  - id: cd
+    dom: [path, environment]
+    cod: environment
+  - id: export
+    dom: [key_val, environment]
+    cod: environment
+  - id: history
+    dom: environment
+    cod: list(string)
+
+# Symmetries (Compositional Patterns)
+symmetries:
+  - id: sequence
+    notation: "cmd1 ; cmd2"
+  - id: parallel
+    notation: "cmd1 & cmd2"
+  - id: conditional_success
+    notation: "cmd1 && cmd2"
+  - id: conditional_failure
+    notation: "cmd1 || cmd2"

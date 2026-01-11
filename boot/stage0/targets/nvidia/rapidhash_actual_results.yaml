@@ -1,0 +1,33 @@
+rapidhash_validation_results:
+  timestamp: "1767971231"
+  measurements:
+  - id: "short_string"
+    input: "titi"
+    length: 4
+    expected_hash: "0xd9681335090f6534"
+    actual_generic: "0xf6f293870d9389a9"
+    actual_specialized: "0xf6f293870d9389a9"
+    correctness: FAIL
+    generic_latency_ns: 4.33
+    specialized_latency_ns: 2.30
+    speedup: 1.89x
+  - id: "medium_string"
+    input: "https://github.com/Nicoshev/rapidhash"
+    length: 37
+    expected_hash: "0x6eb344e7ceeda9c9"
+    actual_generic: "0x6eb344e7ceeda9c9"
+    actual_specialized: "0x6eb344e7ceeda9c9"
+    correctness: PASS
+    generic_latency_ns: 6.66
+    specialized_latency_ns: 4.06
+    speedup: 1.64x
+  - id: "long_string"
+    input: "rapidhash is a very fast, high quality, platform-independent hashing algorithm based on wyhash."
+    length: 93
+    expected_hash: "0x685519137996913e"
+    actual_generic: "0xd53fed46d5026118"
+    actual_specialized: "0xd53fed46d5026118"
+    correctness: FAIL
+    generic_latency_ns: 8.21
+    specialized_latency_ns: 6.67
+    speedup: 1.23x

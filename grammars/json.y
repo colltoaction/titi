@@ -6,8 +6,8 @@
 #include "j_util.h"
 %}
 
-%define api.prefix {j_}
-%define api.token.prefix {J_}
+%define api.prefix "j_"
+%define api.token.prefix "J_"
 %define api.value.type {union NodeUnion}
 
 %token <str> STRING
@@ -16,13 +16,15 @@
 %type <node> value object array
 %type <list> members elements pair
 
-%start value
+%start start
 
 %%
 
+start: value { root = $1; } ;
+
 value: STRING nscalar($1, '"')
-     | object $1
-     | array  $1
+     | object
+     | array
      | TRUE   nscalar("true", 0)
      | FALSE  nscalar("false", 0)
      | NIL    nnull() ;

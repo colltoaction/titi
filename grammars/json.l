@@ -25,6 +25,9 @@ STRING \"([^\"\\\\]|\\\\.|\\\\u[0-9a-fA-F]{4})*\"
 {NUMBER}          return j_token_num(j_text);
 {STRING}          return j_token_str(j_text, j_leng);
 
+"//".*              /* ignore single line comment */
+"/*"([^*]|(\*+[^*/]))*\*+"/" /* ignore multi line comment */
+
 [ \t\n\r]+        /* ignore whitespace */
 .                 return j_text[0];
 

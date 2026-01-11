@@ -11,8 +11,8 @@ void r_error(const char *s);
 
 %}
 
-%define api.prefix {r_}
-%define api.token.prefix {R_}
+%define api.prefix "r_"
+%define api.token.prefix "R_"
 
 %union {
     char *str;

@@ -1,0 +1,15 @@
+%YAML 1.2
+--- !titi
+name: arm64_boot
+boot:
+  stage0:
+    - common/01_env
+    - arm64/02_build
+  stage1:
+    - common/11_prep
+    - common/12_gen
+    - common/13_cc
+    - common/14_make
+    - common/15_titi
+  stage2:
+    - common/21_verify

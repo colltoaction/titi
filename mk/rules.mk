@@ -135,14 +135,17 @@ $(GEN)/parser_r.c $(GEN)/parser_r.h: $(GEN)/run.y $(GEN)/node.h | $(GEN)
 # Main Binary
 $(TITI): $(SRCS) $(GEN)/node.h $(GEN)/node.c
 	@mkdir -p $(dir $(TITI))
-	$(CC) $(CFLAGS) -DPROJECT_NAME=\"$(TITI)\" $(SRCS) -lfl -o $(TITI)
+	$(CC) $(CFLAGS) -DPROJECT_NAME=\"$(TITI)\" $(SRCS) $(FL_LIBS) -o $(TITI)
 
 # Bootstrap (Stage 1/2 shared)
-bin/make: src/make/make_main.c src/util.c $(GEN)/node.c src/make/m_util.c $(GEN)/lexer_m.c $(GEN)/parser_m.c
-	$(CC) $(CFLAGS) $^ -lfl -o $@
+build/make: src/make/make_main.c src/util.c $(GEN)/node.c src/make/m_util.c $(GEN)/lexer_m.c $(GEN)/parser_m.c
+	@mkdir -p build
+	$(CC) $(CFLAGS) $^ $(FL_LIBS) -o $@
 
-bin/cc: src/c/c_main.c src/util.c $(GEN)/node.c $(GEN)/lexer_c.c $(GEN)/parser_c.c
-	$(CC) $(CFLAGS) $^ -lfl -o $@
+build/cc: src/c/c_main.c src/util.c $(GEN)/node.c $(GEN)/lexer_c.c $(GEN)/parser_c.c
+	@mkdir -p build
+	$(CC) $(CFLAGS) $^ $(FL_LIBS) -o $@
 
-bin/titi-sh: src/sh/sh_main.c src/sh/sh_util.c src/util.c $(GEN)/node.c $(GEN)/lexer_sh.c $(GEN)/parser_sh.c
-	$(CC) $(CFLAGS) $^ -lfl -o $@
+build/sh: src/sh/sh_main.c src/sh/sh_util.c src/sh/sh_readline.c src/util.c $(GEN)/node.c $(GEN)/lexer_sh.c $(GEN)/parser_sh.c
+	@mkdir -p build
+	$(CC) $(CFLAGS) $^ $(FL_LIBS) -o $@

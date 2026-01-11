@@ -1,0 +1,23 @@
+; GW-BASIC Subset Grammar for Titi
+; Used to demonstrate supercompilation of legacy code
+
+basic_program ::= (line)*
+
+line ::= NUMBER statement NEWLINE
+
+statement ::= print_stmt | let_stmt | if_stmt | goto_stmt | end_stmt | run_stmt | list_stmt
+
+print_stmt ::= "PRINT" (expression | string_literal)
+let_stmt   ::= "LET" IDENTIFIER "=" expression
+if_stmt    ::= "IF" expression "THEN" statement
+goto_stmt  ::= "GOTO" NUMBER
+end_stmt   ::= "END"
+run_stmt   ::= "RUN" { gwbasic_run }
+list_stmt  ::= "LIST" { gwbasic_list }
+
+expression ::= NUMBER | IDENTIFIER | (expression ( "+" | "-" | "*" | "/" ) expression)
+
+NUMBER ::= [0-9]+
+IDENTIFIER ::= [A-Z]+
+NEWLINE ::= "\n" | "\r\n"
+string_literal ::= '"' [^"]* '"'

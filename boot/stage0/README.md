@@ -122,17 +122,29 @@ All grammars are in BNF (Backus-Naur Form):
 
 ## Boot Sequence
 
-The Stage 0 boot sequence (defined in YAML):
+The Stage 0 boot sequence is decomposed into granular, verifiable steps located in `boot/stages/`. These stages drive the grammar‑driven bootstrap engine.
+
+### Logical Steps
+
+| Step | File | Description |
+|------|------|-------------|
+| 01 | `01_env_setup.yaml` | Environment initialization and directory creation |
+| 02 | `02_source_load.yaml` | Loading Meta-Grammar definitions |
+| 03 | `03_core_utils.yaml` | Compiling core bootstrap binaries |
+| 04 | `04_pcf_parser.yaml` | Generating PCF (Physical Constraint) parser |
+| 05 | `05_verilog_synthesis.yaml` | Synthesizing Verilog RTL for the target |
+| 06 | `06_fpga_flash.yaml` | Flashing the bitstream to hardware |
+| 07 | `07_uart_session.yaml` | Opening UART communication session |
+
+### Stage 1 & 2 (Self-Hosting)
+
+The process continues through `stage1` (building the Titi compiler using the bootstrap tools) and `stage2` (full system self-rebuild).
 
 ```yaml
-boot:
-  stage0:
-    - initialize_automata      # Initialize NFA engine
-    - load_meta_grammar        # Load BNF definitions
-    - compile_verilog_target   # Compile hardware description
-    - generate_bitstream       # Synthesize FPGA bitstream
-    - flash_fpga               # Program the device
-    - start_uart_session       # Begin communication
+composition:
+  - stage0: [01_env, 02_load, 03_core, 04_pcf, 05_synth, 06_flash, 07_uart]
+  - stage1: [11_prep, 12_gen, 13_cc, 14_make, 15_titi]
+  - stage2: [21_verify]
 ```
 
 ## Development

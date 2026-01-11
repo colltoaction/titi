@@ -1,0 +1,6 @@
+%YAML 1.2
+--- !titi
+name: 03_rapidhash_x86_64
+boot:
+  x86_64:
+    - x86_64_precompile

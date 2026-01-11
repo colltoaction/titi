@@ -1,0 +1,20 @@
+%YAML 1.2
+--- !titi
+name: ice40_boot
+boot:
+  stage0:
+    - common/01_env
+    - ice40/02_load
+    - ice40/03_core
+    - ice40/04_pcf
+    - ice40/05_synth
+    - ice40/06_flash
+    - ice40/07_uart
+  stage1:
+    - common/11_prep
+    - common/12_gen
+    - common/13_cc
+    - common/14_make
+    - common/15_titi
+  stage2:
+    - common/21_verify

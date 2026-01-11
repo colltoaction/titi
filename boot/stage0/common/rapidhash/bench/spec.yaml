@@ -1,0 +1,56 @@
+# Rapidhash Supercompilation Benchmark Specification
+# Target: NVIDIA RTX / GCC (Specialized C)
+# Date: 2026-01-09T15:07:00Z
+
+algorithm:
+  name: "rapidhash"
+  version: "v3"
+  source: "https://github.com/Nicoshev/rapidhash"
+  properties:
+    type: "64-bit non-cryptographic hash"
+    complexity:
+      generic: "O(n)"
+      supercompiled: "O(1) for constant string, O(1) loop overhead for fixed length"
+
+benchmarks:
+  - id: "short_string"
+    input: "titi"
+    length: 4
+    expected_hash: "0xf6f293870d9389a9"
+    specialization: "full_constant"
+  
+  - id: "medium_string"
+    input: "https://github.com/Nicoshev/rapidhash"
+    length: 37
+    expected_hash: "0x6eb344e7ceeda9c9"
+    specialization: "fixed_length_unrolled"
+
+  - id: "long_string"
+    input: "rapidhash is a very fast, high quality, platform-independent hashing algorithm based on wyhash."
+    length: 93
+    expected_hash: "0xd53fed46d5026118"
+    specialization: "fixed_length_unrolled"
+
+validation_rules:
+  correctness:
+    - rule: "hash_match"
+      description: "Supercompiled hash must match generic hash result"
+  
+  performance:
+    - rule: "throughput_improvement"
+      metric: "hashes_per_second"
+      min_improvement_percent: 5
+      description: "Specialized version should be at least 5% faster than generic for fixed lengths"
+    - rule: "constant_time_ptx"
+      metric: "ptx_instruction_count"
+      description: "GPU kernel for specialized constant string should be exactly 1 load instruction (+ overhead)"
+
+results_template:
+  timestamp: ""
+  platform: ""
+  tests:
+    - id: ""
+      generic_throughput: 0
+      specialized_throughput: 0
+      speedup: 0.0
+      status: "PENDING"

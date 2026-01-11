@@ -1,0 +1,21 @@
+/* Apt Sources List Grammar */
+
+sources_list ::= lines ;
+lines        ::= line lines | line ;
+line         ::= entry | comment | empty ;
+
+entry        ::= type " " uri " " distribution " " components EOL ;
+comment      ::= "#" text_eol ;
+empty        ::= EOL ;
+
+type         ::= "deb-src" | "deb" ;
+uri          ::= protocol "://" chars ;
+protocol     ::= "http" | "https" | "ftp" | "file" ;
+
+distribution ::= chars ;
+components   ::= component components | component ;
+component    ::= "main" | "restricted" | "universe" | "multiverse" | chars ;
+
+text_eol     ::= "[^\\n]*" EOL ;
+chars        ::= "[^\\s]+" ;
+EOL          ::= "\n" ;

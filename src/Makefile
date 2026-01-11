@@ -2,6 +2,8 @@ CC = cc
 CFLAGS = -Icore -Iyaml -Ijson -Ilisp -Imake -I.
 LDFLAGS = -lfl
 
+$(info # Using Compiler: $(CC))
+
 titi: y_lexer.o y_parser.o y_util.o j_lexer.o j_parser.o l_lexer.o l_parser.o m_lexer.o m_parser.o m_util.o node.o main.o util.o
 	$(CC) -o titi $^ $(LDFLAGS)
 

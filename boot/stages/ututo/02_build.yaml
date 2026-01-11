@@ -1,0 +1,6 @@
+%YAML 1.2
+--- !titi
+name: 02_ututo_build
+boot:
+  ututo:
+    - ututo_build

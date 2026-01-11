@@ -1,0 +1,28 @@
+; Titi Rapidhash Grammar
+; Formal decomposition of the rapidhash algorithm for supercompilation.
+
+rapidhash_spec ::= algorithm_header benchmark_block*
+
+algorithm_header ::= "algorithm:" name version properties
+name ::= "name:" <STRING>
+version ::= "version:" <STRING>
+properties ::= "properties:" prop_list
+
+prop_list ::= [ prop ]+
+prop      ::= <IDENTIFIER> ":" <STRING>
+
+benchmark_block ::= "-" benchmark_item
+benchmark_item  ::= "id:" <IDENTIFIER> "input:" <STRING> "length:" <NUMBER> "specialization:" <IDENTIFIER> { supercompile_node }
+
+; Data mixing primitives (symbols to be matched and replaced during SC)
+mixing_op ::= "rapid_mix" | "rapid_mum" | "rapid_read"
+
+; Loop structures
+processing_loop ::= "loop" condition block
+condition ::= "len >" <NUMBER>
+block ::= [ mixing_op ]+
+
+; Atomic tokens
+IDENTIFIER ::= [a-zA-Z_][a-zA-Z0-9_]*
+STRING ::= "\"" [^"]* "\""
+NUMBER ::= [0-9]+

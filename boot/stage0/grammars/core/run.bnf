@@ -1,0 +1,74 @@
+; The Run Language Grammar - System Bootstrap
+; Principles:
+; 1. Key-value pairs (mappings) are categorical tensors (parallelism)
+; 2. Sequences (lists) are paths of composition (sequence)
+; 3. Aliases and anchors are symmetries
+; 4. Symmetries include swap, copy, merge, and trace.
+
+bootstrap_sequence ::= yaml_stream
+
+yaml_stream ::= yaml_decl? yaml_sep? header payload
+yaml_decl ::= "%YAML" [0-9.]+
+yaml_sep  ::= "---" ( "!" IDENTIFIER )?
+
+; Header
+header ::= "name" ":" val
+val ::= IDENTIFIER | STRING
+
+; Payload
+payload ::= "boot" ":" morphism
+
+; Categories & Monoids (The Unified Morphism)
+morphism ::= path_morphism | atom_morphism | supercompilation | tensor_morphism | symmetry_morphism | flow_seq | flow_map
+
+; 1. Supercompilation (Partial Evaluation / Specialization)
+supercompilation ::= "supercompile" morphism { supercompile }
+
+; 1. Key-value pairs are categorical tensors
+tensor_morphism ::= IDENTIFIER ":" morphism (morphism)*
+
+; 2. Sequences are paths of composition
+path_morphism ::= "-" morphism ("-" morphism)*
+
+; 3. Symmetries (including traced)
+symmetry_morphism ::= anchor | alias | swap | copy | merge | trace
+
+anchor ::= "&" IDENTIFIER morphism
+alias  ::= "*" IDENTIFIER
+
+swap  ::= "tag" ":" "\"swap\"" "left" ":" object "right" ":" object
+copy  ::= "tag" ":" "\"copy\"" "obj" ":" object
+merge ::= "tag" ":" "\"merge\"" "obj" ":" object
+trace ::= "tag" ":" "\"trace\"" "obj" ":" object "mor" ":" morphism
+
+flow_seq ::= "[" morphism ("," morphism)* "]"
+flow_map ::= "{" IDENTIFIER ":" morphism ("," IDENTIFIER ":" morphism)* "}"
+
+; Basic units
+atom_morphism ::= "run" ":" val { call_run } | stages_map | val { call_run } | id_morphism
+
+id_morphism ::= "tag" ":" "\"id\"" "dom" ":" object "cod" ":" object
+
+stages_map ::= IDENTIFIER ":" morphism
+
+object ::= primitive_obj | tensor_obj | unit_obj
+primitive_obj ::= STRING
+tensor_obj    ::= "tag" ":" "\"tensor\"" "[" object "," object "]"
+unit_obj      ::= "tag" ":" "\"unit\"" "I"
+
+IDENTIFIER ::= [a-zA-Z0-9_/]+
+STRING ::= '"' [^"]+ '"' | "'" [^']+ "'"
+
+; --- Category Theory Grammar ---
+; Formal definition of Categories, Monoids, and Tensors (Oberon-inspired)
+
+categorical_system ::= category | monoid | diagram
+
+category ::= "category" IDENTIFIER "{" morphism_decl* "}"
+morphism_decl ::= IDENTIFIER ":" object "->" object
+
+monoid ::= "monoid" IDENTIFIER "{" "unit" ":" object "multiplication" ":" morphism_decl "}"
+
+diagram ::= "diagram" IDENTIFIER "{" (morphism | object)* "}"
+composition ::= morphism "o" morphism
+tensor_product ::= morphism "\otimes" morphism

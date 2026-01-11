@@ -1,0 +1,17 @@
+/* Gitignore Grammar */
+
+gitignore   ::= lines ;
+lines       ::= line lines | line ;
+line        ::= pattern | comment | empty ;
+
+pattern     ::= NEGATION path ;
+comment     ::= HASH text_eol ;
+empty       ::= EOL ;
+
+path        ::= chars EOL ;
+text_eol    ::= chars EOL ;
+
+NEGATION    ::= "!" ;
+HASH        ::= "#" ;
+EOL         ::= "\n" ;
+chars       ::= "[^\\n]+" ;

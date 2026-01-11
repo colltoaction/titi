@@ -1,0 +1,6 @@
+%YAML 1.2
+--- !titi
+name: 02_arm64_build
+boot:
+  arm64:
+    - sh: "make -C boot/stage0 arm64"

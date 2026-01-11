@@ -1,0 +1,61 @@
+%YAML 1.2
+--- !titi
+name: automata_category
+description: "Categorical definition of Finite Automata (NFA/DFA)"
+type: category-definition
+
+# Objects: States and Transitions
+objects:
+  - id: state
+    attributes: [id: int, is_final: bool]
+  - id: transition
+    attributes: [type: enum, val: char, rule: string, target: state]
+  - id: context
+    attributes: [pool: list(state), count: int]
+
+# Morphisms: Construction Primitives (Thompson's Construction)
+morphisms:
+  - id: fa_new_state
+    dom: context
+    cod: state
+    desc: "Create a new state in the context pool"
+
+  - id: fa_add_transition
+    dom: [state, state, transition_type]
+    cod: state
+    desc: "Map from_state -> to_state via transition"
+
+  - id: fa_concat
+    dom: [fragment, fragment]
+    cod: fragment
+    logic: "Connect first.end -> second.start with Epsilon"
+
+  - id: fa_union
+    dom: [fragment, fragment]
+    cod: fragment
+    logic: "Parallel composition of fragments"
+
+  - id: fa_star
+    dom: fragment
+    cod: fragment
+    logic: "Kleene star (0 or more) loopback"
+
+  - id: fa_plus
+    dom: fragment
+    cod: fragment
+    logic: "Positive closure (1 or more) loopback"
+
+  - id: fa_opt
+    dom: fragment
+    cod: fragment
+    logic: "Optional (0 or 1) skip path"
+
+# Functor: Compilation to Machine Code
+functors:
+  - id: fa_to_x86
+    dom: automata_category
+    cod: x86_64_isa
+    mapping:
+      state: "label"
+      transition_char: "cmp al, char; je target"
+      transition_epsilon: "jmp target"

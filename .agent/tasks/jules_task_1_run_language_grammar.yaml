@@ -14,9 +14,9 @@ environment_setup: |
   ```
   
   This will:
-  - Build bin/titi and bin/titi-sh
+  - Build bin/titi and bin/sh
   - Set up Stage 1 tools
-  - Start titi-sh shell for development
+  - Start sh shell for development
   - Set TITI_ROOT, PATH, and SHELL environment variables
 
 description: |

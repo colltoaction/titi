@@ -7,8 +7,8 @@
 #include "yaml_util.h"
 %}
 
-%define api.prefix {y_}
-%define api.token.prefix {Y_}
+%define api.prefix "y_"
+%define api.token.prefix "Y_"
 %define api.value.type {union NodeUnion}
 
 %token DOC_START LBRACKET RBRACKET LBRACE RBRACE COMMA SEQ_ENTRY MAP_KEY COLON NEWLINE INDENT DEDENT DOC_END TOKEN_ERROR

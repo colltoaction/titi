@@ -1,0 +1,6 @@
+%YAML 1.2
+--- !titi
+name: 02_gwbasic_build
+boot:
+  gwbasic:
+    - gwbasic_build

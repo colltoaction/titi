@@ -1,0 +1,6 @@
+%YAML 1.2
+--- !titi
+name: 03_nvidia_run
+boot:
+  nvidia:
+    - nvidia_run

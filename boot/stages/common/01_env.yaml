@@ -1,0 +1,8 @@
+%YAML 1.2
+--- !titi
+name: 01_env_setup
+boot:
+  stage0:
+    - initialize_automata
+    - mkdir: "boot/bin boot/src"
+    - touch: "boot/bin/.directory"

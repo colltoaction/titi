@@ -11,20 +11,40 @@
 
 %option noyywrap yylineno prefix="sh_" noinput nounput
 
+%{
+int yycolumn = 1;
+#define YY_USER_ACTION \
+    sh_lloc.first_line = sh_lloc.last_line = yylineno; \
+    sh_lloc.first_column = yycolumn; \
+    sh_lloc.last_column = yycolumn + yyleng - 1; \
+    yycolumn += yyleng;
+%}
+
 %%
 
 [ \t]+            /* ignore whitespace */
 #.*               /* ignore comments */
-\n                return SH_NEWLINE;
-";"               return SH_SH_SEMI;
-"&&"              return SH_SH_AND;
-"||"              return SH_SH_OR;
-">"               return SH_SH_GT;
-">>"              return SH_SH_GTGT;
-"|"               return SH_SH_PIPE;
+\n                { yycolumn = 1; return SH_NEWLINE; }
+";"               return SH_SEMI;
+"&&"              return SH_AND;
+"||"              return SH_OR;
+">"               return SH_GT;
+">>"              return SH_GTGT;
+"|"               return SH_PIPE;
 "cd"              return SH_CD;
 "chroot"          return SH_CHROOT;
 "exit"            return SH_EXIT;
+"set"             return SH_SET;
+"yaml"            return SH_YAML;
+"history"         return SH_HISTORY;
+
+"@RED"            return SH_CL_RED;
+"@GREEN"          return SH_CL_GREEN;
+"@YELLOW"         return SH_CL_YELLOW;
+"@BLUE"           return SH_CL_BLUE;
+"@MAGENTA"        return SH_CL_MAGENTA;
+"@CYAN"           return SH_CL_CYAN;
+"@RESET"          return SH_CL_RESET;
 \"([^"\\]|\\.)*\" {
                     char *s = u_unquote(sh_text, sh_leng);
                     int t = sh_token_word(s);
@@ -38,10 +58,7 @@
                     return t;
                   }
 \$[a-zA-Z_][a-zA-Z0-9_]* {
-                    char *val = getenv(sh_text + 1);
-                    if (!val) val = "";
-                    int t = sh_token_word(val);
-                    return t;
+                    return sh_token_word(sh_text);
                   }
 [^ \t\n;>|&]+     return sh_token_word(sh_text);
 .                 return sh_text[0];

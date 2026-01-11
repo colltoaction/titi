@@ -1,0 +1,6 @@
+%YAML 1.2
+--- !titi
+name: 07_uart_session
+boot:
+  uart:
+    - start_uart_session

@@ -1,0 +1,6 @@
+%YAML 1.2
+--- !titi
+name: 05_verilog_synthesis
+boot:
+  build_synthesis:
+    - sh: "make -C boot/stage0 ice40"

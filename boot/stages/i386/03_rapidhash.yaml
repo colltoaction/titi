@@ -1,0 +1,6 @@
+%YAML 1.2
+--- !titi
+name: 03_rapidhash_i386
+boot:
+  i386:
+    - i386_precompile

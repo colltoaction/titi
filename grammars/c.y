@@ -8,7 +8,7 @@ void c_error(const char *s);
 
 %}
 
-%define api.prefix {c_}
+%define api.prefix "c_"
 %define api.value.type {union NodeUnion}
 
 %token <str> IDENTIFIER CONSTANT STRING_LITERAL SIZEOF

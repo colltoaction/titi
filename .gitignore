@@ -1,67 +1,82 @@
-# Binaries
-titi
-gen/
-/jtiti
-/boot_extract
-bin/make
-bin/cc
-bin/titi
-bin/titi-sh
-bnf_boot
+# Strict ignore for binaries and large data
+*.o
+*.obj
+*.exe
+*.out
+*.app
+*.bin
+*.elf
+*.residues
+*.bu
+*.bu2
+*.pack
+*.idx
+*.a
+*.so
+*.dylib
+*.iso
+*.img
+*.tar.gz
+*.tar.bz2
+*.tgz
 
-# Intermediate C files
-lexer_y.c
-parser_y.c
-parser_y.h
-lexer_j.c
-parser_j.c
-parser_j.h
-lexer_l.c
-parser_l.c
-parser_l.h
-lex.yy.c
+# Build and generated directories
+bin/
+build/
+gen/
+var/log/
+var/tmp/
+var/archive/
+tmp/
+
+# Research/Legacy data (archived in var/archive which is ignored)
+gimps/
+p145341307*
+
+# Specific binaries
+titi
+jtiti
+lisp
+json
+sh
+bnf_boot
+boot_extract
+
+# Generated parser files
 *.tab.c
 *.tab.h
+*.lex.c
+*.output
+lexer.c
+parser.c
+parser.h
 
-# Python
+# Tools/Metadata (moved to doc/)
+COMPLIANCE.yaml
+INDEX.yaml
+METACIRCULAR.yaml
+SUMMARY.yaml
+PHILOSOPHY.yaml
+PARSER_STATUS.yaml
+REPL.yaml
+REPL_INTEGRATION.yaml
+REPL_QUICKREF.yaml
+mathematics.yaml
+cat.yaml
+mon.yaml
+traced.yaml
+seal.yaml
+sym.yaml
+l.yaml
+y.yaml
+
+# System/Environment
+.vscode/
 __pycache__/
-*.py[cod]
+*.pyc
 
-# Logs and Temps
-*.log
-*.txt
-repro.yaml
-test.yaml
-prompt_test.yaml
-test_pipe.yaml
-file.yaml
-prompt
-*.bak
-*.out
-*.out2
-.boot
-stage1/
-
-# Stage 0 Artifacts
-boot/stage0/bnf_boot
-boot/stage0/synthesis_boot
-boot/stage0/gen_elf
-boot/stage0/uart_term
-hello_bin
-*.bin
-*.hex
-*.elf
-
-# GIMPS
-gimps/mprime
-gimps/mprime.original
-gimps/mprime-build/
-gimps/p*
-gimps/libgmp*
-gimps/*.pid
-gimps/*.tar.gz
-gimps/results.txt
-gimps/worktodo.txt
-gimps/prime.log
-boot/stage0/targets/nvidia/lucas_lehmer_gpu
-boot/stage0/targets/nvidia/lucas_lehmer_posit
+# Test suite junk
+failing-tests-report.txt
+yaml-test-suite.log
+metacircular-comparison.log
+build.log

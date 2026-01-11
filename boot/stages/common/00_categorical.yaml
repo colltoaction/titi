@@ -1,0 +1,6 @@
+%YAML 1.2
+--- !titi
+name: 00_categorical_definitions
+boot:
+  stage0:
+    - load_categorical_logic: "boot/stage0/core/*.yaml"

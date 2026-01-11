@@ -1,0 +1,61 @@
+%YAML 1.2
+--- !titi
+name: build_category
+description: "Categorical definition of Build Dependencies and Rules"
+type: category-definition
+
+# Objects: Source Files and Artifacts
+objects:
+  - id: source_file
+    attributes: [path: string, timestamp: long]
+  - id: object_file
+    attributes: [path: string, symbols: list(string)]
+  - id: executable
+    attributes: [path: string, entry: address]
+  - id: directory
+    attributes: [path: string]
+
+# Morphisms: Build Rules (Compilers, Linkers)
+morphisms:
+  - id: cc_compile
+    dom: source_file
+    cod: object_file
+    action: "cc -c ${dom.path} -o ${cod.path}"
+
+  - id: ld_link
+    dom: list(object_file)
+    cod: executable
+    action: "ld ${dom.path} -o ${cod.path}"
+
+  - id: make_dep
+    dom: [target, dependencies]
+    cod: target
+    logic: "Update target if timestamp(dependencies) > timestamp(target)"
+
+# Diagram of Bootstrap
+diagrams:
+  - id: stage0_bootstrap
+    nodes:
+      - bnf_boot.c
+      - automata.c
+      - bnf_boot_bin
+    edges:
+      - build_step:
+          from: [bnf_boot.c, automata.c]
+          to: bnf_boot_bin
+          rule: cc_compile
+
+  - id: titi_self_host
+    nodes:
+      - yaml_sources
+      - c_sources
+      - titi_sh
+    edges:
+      - generation:
+          from: yaml_sources
+          to: c_sources
+          morphism: supercompile
+      - compilation:
+          from: c_sources
+          to: titi_sh
+          morphism: cc_compile

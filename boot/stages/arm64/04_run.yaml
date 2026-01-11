@@ -1,0 +1,6 @@
+%YAML 1.2
+--- !titi
+name: 04_arm64_run
+boot:
+  arm64:
+    - arm64_run

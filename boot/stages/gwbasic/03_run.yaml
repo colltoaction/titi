@@ -1,0 +1,6 @@
+%YAML 1.2
+--- !titi
+name: 03_gwbasic_run
+boot:
+  gwbasic:
+    - gwbasic_run

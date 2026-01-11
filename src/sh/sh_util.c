@@ -1,4 +1,5 @@
 #define _DEFAULT_SOURCE
+#define _DARWIN_C_SOURCE
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -7,27 +8,19 @@
 #include <sys/wait.h>
 #include <fcntl.h>
 #include "sh_util.h"
+#include "sh_readline.h"
 #include "parser_sh.h"
+
 #include "util.h"
 #include "node.h"
 #include "node_ops.h"
 
-#define _DEFAULT_SOURCE
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <unistd.h>
-#include <errno.h>
-#include <sys/wait.h>
-#include <fcntl.h>
-#include "sh_util.h"
-#include "parser_sh.h"
-#include "util.h"
-#include "node.h"
-#include "node_ops.h"
+extern int chroot(const char *path);
 
 int sh_last_status = 0;
 int sh_skip = 0;
+int sh_errexit = 0;
+int sh_nounset = 0;
 
 void sh_reset_skip() {
     sh_skip = 0;
@@ -126,22 +119,114 @@ void sh_run_builtin(ShBuiltin *b) {
         case SH_BUILTIN_EXIT:
             exit(0);
             break;
+        case SH_BUILTIN_SET:
+            if (b->arg) {
+                if (strcmp(b->arg, "-e") == 0) sh_errexit = 1;
+                else if (strcmp(b->arg, "+e") == 0) sh_errexit = 0;
+                else if (strcmp(b->arg, "-u") == 0) sh_nounset = 1;
+                else if (strcmp(b->arg, "+u") == 0) sh_nounset = 0;
+            }
+            sh_last_status = 0;
+            break;
+            sh_last_status = 0;
+            break;
+        case SH_BUILTIN_HISTORY: {
+            int count = sh_get_history_count();
+            int start = sh_get_history_session_start();
+            int display_idx = 1;
+            for (int i = start; i < count; i++) {
+                printf("%5d  %s\n", display_idx++, sh_get_history_item(i));
+            }
+            sh_last_status = 0;
+            break;
+        }
+        case SH_BUILTIN_YAML:
+            printf("YAML processing: %s\n", b->arg ? b->arg : "none");
+            sh_last_status = 0;
+            break;
     }
+}
+
+
+
+#include <glob.h>
+
+// Variable expansion logic
+static char *sh_expand_var(const char *token) {
+    if (token[0] == '$') {
+        char *val = getenv(token + 1);
+        if (val) return strdup(val);
+        if (sh_nounset) {
+            fprintf(stderr, "sh: %s: unbound variable\n", token + 1);
+            sh_last_status = 1;
+            if (sh_errexit) exit(1);
+        }
+        return strdup("");
+    }
+    return strdup(token);
+}
+
+// Expand a word: variables first, then globbing
+// argv_ptr/argc_ptr tracks the list being built.
+static void sh_expand_word(const char *word, char ***argv_ptr, int *argc_ptr, int *cap_ptr) {
+    char *expanded = sh_expand_var(word);
+    
+    // Globbing
+    glob_t g;
+    // Check for wildcards
+    if (strpbrk(expanded, "*?[")) {
+         if (glob(expanded, GLOB_NOCHECK, NULL, &g) == 0) {
+             for (size_t i = 0; i < g.gl_pathc; i++) {
+                 if (*argc_ptr + 1 >= *cap_ptr) {
+                     *cap_ptr *= 2;
+                     *argv_ptr = realloc(*argv_ptr, sizeof(char*) * (*cap_ptr));
+                 }
+                 (*argv_ptr)[*argc_ptr] = strdup(g.gl_pathv[i]);
+                 (*argc_ptr)++;
+             }
+         } else {
+             // Fallback
+             if (*argc_ptr + 1 >= *cap_ptr) {
+                 *cap_ptr *= 2;
+                 *argv_ptr = realloc(*argv_ptr, sizeof(char*) * (*cap_ptr));
+             }
+             (*argv_ptr)[*argc_ptr] = strdup(expanded);
+             (*argc_ptr)++;
+         }
+         globfree(&g);
+    } else {
+         if (*argc_ptr + 1 >= *cap_ptr) {
+             *cap_ptr *= 2;
+             *argv_ptr = realloc(*argv_ptr, sizeof(char*) * (*cap_ptr));
+         }
+         (*argv_ptr)[*argc_ptr] = strdup(expanded);
+         (*argc_ptr)++;
+    }
+    
+    free(expanded);
 }
 
 void sh_run_cmd(ShCmd *cmd) {
     int count = 0;
     Node **args = cmd->args;
+    // Count raw args just for check, but we will rebuild argv dynamically
     for (int i = 0; args[i]; i++) count++;
-
-    char **argv = malloc(sizeof(char*) * (count + 1));
-    for (int i = 0; i < count; i++) {
-        argv[i] = args[i]->scalar;
-    }
-    argv[count] = NULL;
     
     // Check if empty
     if (count == 0) {
+        return;
+    }
+
+    int cap = 16;
+    int argc = 0;
+    char **argv = malloc(sizeof(char*) * cap);
+
+    for (int i = 0; args[i]; i++) {
+        sh_expand_word(args[i]->scalar, &argv, &argc, &cap);
+    }
+    argv[argc] = NULL;
+    
+    if (argc == 0) {
         free(argv);
         return;
     }
@@ -154,15 +239,18 @@ void sh_run_cmd(ShCmd *cmd) {
         ShRedir *redirects = cmd->redirects;
         while (redirects) {
             int fd;
+            char *filename = sh_expand_var(redirects->filename); // Expand filename too
             if (redirects->type == SH_REDIR_APPEND) {
-                fd = open(redirects->filename, O_WRONLY | O_CREAT | O_APPEND, 0644);
+                fd = open(filename, O_WRONLY | O_CREAT | O_APPEND, 0644);
             } else {
-                fd = open(redirects->filename, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+                fd = open(filename, O_WRONLY | O_CREAT | O_TRUNC, 0644);
             }
             if (fd < 0) {
-                perror(redirects->filename);
+                perror(filename);
                 exit(1);
             }
+            free(filename);
+            
             if (dup2(fd, STDOUT_FILENO) < 0) {
                 perror("dup2");
                 exit(1);
@@ -187,7 +275,12 @@ void sh_run_cmd(ShCmd *cmd) {
         }
     }
 
+    for(int i=0; i<argc; i++) free(argv[i]);
     free(argv);
+
+    if (sh_errexit && sh_last_status != 0) {
+        exit(sh_last_status);
+    }
 }
 
 void sh_run_pipe(ShPipe *p) {
@@ -232,6 +325,10 @@ void sh_run_pipe(ShPipe *p) {
     } else {
         sh_last_status = 128 + WTERMSIG(status2);
     }
+
+    if (sh_errexit && sh_last_status != 0) {
+        exit(sh_last_status);
+    }
 }
 
 void sh_run(void *atom) {
@@ -252,6 +349,7 @@ void* sh_list_semi(void *list, void *term) {
     (void)list;
     sh_run(term);
     sh_free_atom((ShAtom*)term);
+    if (sh_errexit && sh_last_status != 0) exit(sh_last_status);
     sh_skip = 0;
     return NULL;
 }
@@ -260,11 +358,8 @@ void* sh_list_and(void *list, void *term) {
     (void)list;
     sh_run(term);
     sh_free_atom((ShAtom*)term);
-    if (sh_last_status == 0) sh_skip = 0; // If success, don't skip check logic? 
-    // Wait, the logic is: SH_AND sets sh_skip BEFORE term.
-    // list SH_AND { sh_check_and(); } term
-    // sh_check_and checks previous status.
-    // If we just ran term, next check will see its status.
+    if (sh_errexit && sh_last_status != 0) exit(sh_last_status);
+    if (sh_last_status == 0) sh_skip = 0; 
     return NULL;
 }
 
@@ -272,6 +367,7 @@ void* sh_list_or(void *list, void *term) {
     (void)list;
     sh_run(term);
     sh_free_atom((ShAtom*)term);
+    if (sh_errexit && sh_last_status != 0) exit(sh_last_status);
     return NULL;
 }
 
@@ -279,6 +375,7 @@ void* sh_line_done(void *term) {
     // If standalone term on a line
     sh_run(term);
     sh_free_atom((ShAtom*)term);
+    if (sh_errexit && sh_last_status != 0) exit(sh_last_status);
     sh_reset_skip();
     return NULL;
 }

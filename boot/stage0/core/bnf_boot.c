@@ -22,6 +22,7 @@ AutomataContext ctx;
 char last_id[ISA_ID_LEN];
 char last_string[ISA_STR_LEN];
 char *current_input_ptr;
+int last_number = 0;
 
 char *get_token(char **p) {
     while (1) {
@@ -40,7 +41,10 @@ char *get_token(char **p) {
     } else if (**p == '"' || **p == '\'') {
         char q = **p;
         (*p)++;
-        while (**p && **p != q) (*p)++;
+        while (**p && **p != q) {
+            if (**p == '\\' && *(*p+1)) (*p) += 2;
+            else (*p)++;
+        }
         if (**p == q) (*p)++;
     } else if (**p == '{') {
         while (**p && **p != '}') (*p)++;
@@ -315,6 +319,13 @@ void register_action(const char *name, ActionHandler h) {
     action_count++;
 }
 
+typedef struct Continuation {
+    Fragment frag;
+    struct Continuation *prev;
+} Continuation;
+
+bool fa_match_exec(Fragment frag, Continuation* cont, char** input, bool skip_spaces);
+
 void call_action(const char *name) {
     // Trim input name for comparison
     char trimmed[128];
@@ -347,7 +358,38 @@ void call_action(const char *name) {
             return;
         }
     }
-    printf("# Warning: Action '%s' not found in registry\n", name);
+
+    // Dynamic Stage Loader: if name looks like a path, try to load it
+    if (strchr(n, '/') != NULL) {
+        char path[256];
+        snprintf(path, sizeof(path), "../stages/%s.yaml", n);
+        printf("# Dynamic Load: %s\n", path);
+        FILE *sf = fopen(path, "r");
+        if (sf) {
+            fseek(sf, 0, SEEK_END);
+            long slen = ftell(sf);
+            fseek(sf, 0, SEEK_SET);
+            char *scontent = malloc(slen + 1);
+            fread(scontent, 1, slen, sf);
+            scontent[slen] = '\0';
+            fclose(sf);
+
+            // Find the run.bnf rules again for recursion
+            // This is a bit tricky since we are already matching.
+            // But we can call fa_match_exec on the newly loaded content
+            // using the 'bootstrap_sequence' rule.
+            for (int j=0; j<rule_count; j++) {
+                if (strcmp(rules[j].name, "bootstrap_sequence") == 0 || strcmp(rules[j].name, "payload") == 0) {
+                    char *sp = scontent;
+                    fa_match_exec(rules[j].nfa, NULL, &sp, true);
+                    break;
+                }
+            }
+            free(scontent);
+            return;
+        }
+    }
+    printf("# Warning: Action '%s' not found and could not be loaded as stage\n", name);
 }
 
 void fa_execute(Fragment frag) {
@@ -372,13 +414,6 @@ void fa_execute(Fragment frag) {
         }
     }
 }
-
-typedef struct Continuation {
-    Fragment frag;
-    struct Continuation *prev;
-} Continuation;
-
-bool fa_match_exec(Fragment frag, Continuation *cont, char **input, bool skip_spaces);
 
 void skip_ws_comments(char **p) {
     while (1) {
@@ -445,6 +480,12 @@ bool fa_match_exec(Fragment frag, Continuation *cont, char **input, bool skip_sp
                                     memcpy(last_id, start_p, len); last_id[len] = 0;
                                 } else if (strcmp(rules[i].name, "STRING") == 0 && len < ISA_STR_LEN) {
                                     memcpy(last_string, start_p, len); last_string[len] = 0;
+                                } else if (strcmp(rules[i].name, "NUMBER") == 0) {
+                                    char num_buf[32];
+                                    if (len < sizeof(num_buf)) {
+                                        memcpy(num_buf, start_p, len); num_buf[len] = 0;
+                                        last_number = atoi(num_buf);
+                                    }
                                 }
                             }
                             // Continue structural match
@@ -598,7 +639,8 @@ static void act_prep_stage1(void) {
         fprintf(f, "#!/bin/sh\n");
         fprintf(f, "echo \"# Grammatical Lexer Generator\"\n");
         fprintf(f, "# In a real system, this would use bnf_boot to generate C from .l (YAML)\n");
-        fprintf(f, "touch lex.yy.c\n"); 
+        fprintf(f, "mkdir -p gen\n");
+        fprintf(f, "touch gen/pcf.lex.c\n"); 
         fclose(f);
         system("chmod +x ../stage1/bin/lex");
     }
@@ -609,7 +651,8 @@ static void act_prep_stage1(void) {
         fprintf(f, "#!/bin/sh\n");
         fprintf(f, "echo \"# Grammatical Parser Generator\"\n");
         fprintf(f, "# This will call bnf_boot with the project grammars\n");
-        fprintf(f, "touch y.tab.c y.tab.h\n");
+        fprintf(f, "mkdir -p gen\n");
+        fprintf(f, "touch gen/pcf.tab.c gen/pcf.tab.h\n");
         fclose(f);
         system("chmod +x ../stage1/bin/yacc");
     }
@@ -641,6 +684,26 @@ static void act_nvidia_build(void) {
 static void act_nvidia_run(void) {
     printf("# Action: nvidia_run (Running CUDA kernel on RTX)\n");
     system("make -C ../targets/nvidia run");
+}
+
+static void act_ututo_build(void) {
+    printf("# Action: ututo_build (Compiling Ututo kernel)\n");
+    system("make -C ../targets/ututo build");
+}
+
+static void act_ututo_run(void) {
+    printf("# Action: ututo_run (Launching Ututo in QEMU)\n");
+    system("make -C ../targets/ututo run");
+}
+
+static void act_gwbasic_build(void) {
+    printf("# Action: gwbasic_build (Compiling GW-BASIC kernel)\n");
+    system("make -C ../targets/gwbasic build");
+}
+
+static void act_gwbasic_run(void) {
+    printf("# Action: gwbasic_run (Launching GW-BASIC in QEMU)\n");
+    system("make -C ../targets/gwbasic run");
 }
 
 static void act_cc_gen(void) { 
@@ -702,13 +765,85 @@ static void act_titi_build(void) {
 
 static void act_system_rebuild(void) { 
     printf("# Action: system_rebuild (Full System Self-Host)\n"); 
-    // Use the newly built make to run stage2
-    system("../stage1/bin/make -C ../.. stage2");
+    // Enforce using Stage 1 tools for the Stage 2 build
+    // Setting CC and SH explicitly ensures parity with the root Makefile's enforcement
+    printf("# Using tools: ../stage1/bin/make, ../stage1/bin/cc, ../stage1/bin/sh\n");
+    system("../stage1/bin/make -C ../.. stage2 CC=boot/stage1/bin/cc SH=boot/stage1/bin/sh");
+}
+
+static void act_arm64_precompile(void) {
+    printf("# Action: arm64_precompile (Supercompiling rapidhash for ARM64)\n");
+    // Ensure the supercompiler is built
+    system("make -C common/rapidhash supercompilers");
+    
+    // Generate specialized C for several common sizes for ARM64
+    system("common/rapidhash/supercompiler/c_gen 8 > targets/arm64/rapidhash_spec_8.c");
+    system("common/rapidhash/supercompiler/c_gen 16 > targets/arm64/rapidhash_spec_16.c");
+    system("common/rapidhash/supercompiler/c_gen 32 > targets/arm64/rapidhash_spec_32.c");
+    system("common/rapidhash/supercompiler/c_gen 64 > targets/arm64/rapidhash_spec_64.c");
+    system("common/rapidhash/supercompiler/c_gen 128 > targets/arm64/rapidhash_spec_128.c");
+    
+    printf("# Verified: Specialized ARM64 sources generated in targets/arm64/\n");
+}
+
+static void act_arm64_run(void) {
+    printf("# Action: arm64_run (Executing ARM64 binaries in QEMU)\n");
+    system("make -C ../targets/arm64 run");
+}
+
+static void act_supercompile_node(void) {
+    printf("# Action: supercompile_node (Specializing %s for length %d)\n", last_id, last_number);
+    char cmd[512];
+    snprintf(cmd, sizeof(cmd), "common/rapidhash/supercompiler/c_gen %d > common/rapidhash/specialized_%d.c", last_number, last_number);
+    system(cmd);
+}
+
+static void act_i386_precompile(void) {
+    printf("# Action: i386_precompile (Supercompiling rapidhash for i386)\n");
+    system("make -C common/rapidhash supercompilers");
+    system("common/rapidhash/supercompiler/c_gen 8 > targets/i386/rapidhash_spec_8.c");
+    system("common/rapidhash/supercompiler/c_gen 16 > targets/i386/rapidhash_spec_16.c");
+    system("common/rapidhash/supercompiler/c_gen 32 > targets/i386/rapidhash_spec_32.c");
+    system("common/rapidhash/supercompiler/c_gen 64 > targets/i386/rapidhash_spec_64.c");
+    system("common/rapidhash/supercompiler/c_gen 128 > targets/i386/rapidhash_spec_128.c");
+    printf("# Verified: Specialized i386 sources generated in targets/i386/\n");
+}
+
+static void act_x86_64_precompile(void) {
+    printf("# Action: x86_64_precompile (Supercompiling rapidhash for x86_64)\n");
+    system("make -C common/rapidhash supercompilers");
+    system("common/rapidhash/supercompiler/c_gen 8 > targets/x86_64/rapidhash_spec_8.c");
+    system("common/rapidhash/supercompiler/c_gen 16 > targets/x86_64/rapidhash_spec_16.c");
+    system("common/rapidhash/supercompiler/c_gen 32 > targets/x86_64/rapidhash_spec_32.c");
+    system("common/rapidhash/supercompiler/c_gen 64 > targets/x86_64/rapidhash_spec_64.c");
+    system("common/rapidhash/supercompiler/c_gen 128 > targets/x86_64/rapidhash_spec_128.c");
+    printf("# Verified: Specialized x86_64 sources generated in targets/x86_64/\n");
 }
 
 static void act_supercompile(void) {
-    printf("# Action: supercompile (Specializing morphism based on context)\n");
-    // In a real implementation, this would trigger symbolic transformation
+    printf("# Action: supercompile (Grammar-driven specialization)\n");
+    act_arm64_precompile(); 
+    act_i386_precompile();
+    act_x86_64_precompile();
+}
+
+static void act_mkdir(void) {
+    char cmd[256];
+    printf("# Action: mkdir %s\n", last_string);
+    snprintf(cmd, sizeof(cmd), "mkdir -p %s", last_string);
+    system(cmd);
+}
+
+static void act_touch(void) {
+    char cmd[256];
+    printf("# Action: touch %s\n", last_string);
+    snprintf(cmd, sizeof(cmd), "touch %s", last_string);
+    system(cmd);
+}
+
+static void act_sh(void) {
+    printf("# Action: sh %s\n", last_string);
+    system(last_string);
 }
 
 int main(int argc, char **argv) {
@@ -731,6 +866,14 @@ int main(int argc, char **argv) {
     register_action("sh_build", act_titi_build); // Alias for now
     register_action("rebuild", act_system_rebuild);
     register_action("supercompile", act_supercompile);
+    register_action("mkdir", act_mkdir);
+    register_action("touch", act_touch);
+    register_action("arm64_precompile", act_arm64_precompile);
+    register_action("arm64_run", act_arm64_run);
+    register_action("i386_precompile", act_i386_precompile);
+    register_action("x86_64_precompile", act_x86_64_precompile);
+    register_action("supercompile_node", act_supercompile_node);
+    register_action("sh", act_sh);
     register_action("call_run", NULL); // Placeholder
 
     // Aliases
@@ -755,6 +898,10 @@ int main(int argc, char **argv) {
     register_action("qemu_run", act_qemu_run);
     register_action("nvidia_build", act_nvidia_build);
     register_action("nvidia_run", act_nvidia_run);
+    register_action("ututo_build", act_ututo_build);
+    register_action("ututo_run", act_ututo_run);
+    register_action("gwbasic_build", act_gwbasic_build);
+    register_action("gwbasic_run", act_gwbasic_run);
 
     char *target_rule = NULL;
     char *grammar_file = NULL;

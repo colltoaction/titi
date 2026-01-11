@@ -1,0 +1,6 @@
+%YAML 1.2
+--- !titi
+name: 11_stage1_prep
+boot:
+  prep:
+    - prep_stage1

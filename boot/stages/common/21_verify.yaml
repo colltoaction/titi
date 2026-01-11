@@ -1,0 +1,6 @@
+%YAML 1.2
+--- !titi
+name: 21_system_verify
+boot:
+  verify:
+    - system_rebuild

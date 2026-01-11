@@ -1,0 +1,7 @@
+%YAML 1.2
+--- !titi
+name: 02_source_load
+boot:
+  load_sources:
+    - load_meta_grammar
+    - sh: "ls -R boot/stage0/grammars"

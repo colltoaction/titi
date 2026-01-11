@@ -1,11 +1,12 @@
 # Configuration and Variable Definitions
-TITI = bin/titi
+TITI = build/titi
 CC = cc
 LEX = flex
-YACC = bison
+YACC := $(shell if [ -x /opt/homebrew/opt/bison/bin/bison ]; then echo /opt/homebrew/opt/bison/bin/bison; else echo bison; fi)
+FL_LIBS =
 BOOT_EXTRACT = ./boot_extract
 GEN = gen
-CFLAGS = -Wall -Wextra -pedantic -std=c11 -D_POSIX_C_SOURCE=200809L -I. -I./src -I./src/core -I./src/yaml -I./src/json -I./src/lisp -I./src/make -I./src/sh -I./src/bnf -I./src/y -I./src/run -I./$(GEN) -Wno-error=unused-function
+CFLAGS = -g -Wall -Wextra -pedantic -std=c11 -D_POSIX_C_SOURCE=200809L -I. -I./src -I./src/core -I./src/yaml -I./src/json -I./src/lisp -I./src/make -I./src/sh -I./src/bnf -I./src/y -I./src/run -I./$(GEN) -Wno-error=unused-function
 
 # Source Lists
 SRCS = src/util.c src/core/main.c src/parser_error.c $(GEN)/node.c \

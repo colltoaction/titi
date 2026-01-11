@@ -1,0 +1,6 @@
+%YAML 1.2
+--- !titi
+name: 02_nvidia_build
+boot:
+  nvidia:
+    - nvidia_build

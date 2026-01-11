@@ -1,0 +1,6 @@
+%YAML 1.2
+--- !titi
+name: 04_pcf_parser
+boot:
+  build_pcf:
+    - sh: "make -C boot/stage0 $(GEN_DIR)/pcf.tab.c"

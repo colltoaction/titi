@@ -1,0 +1,16 @@
+%YAML 1.2
+--- !titi
+name: nvidia_boot
+boot:
+  stage0:
+    - common/01_env
+    - nvidia/02_build
+    - nvidia/03_run
+  stage1:
+    - common/11_prep
+    - common/12_gen
+    - common/13_cc
+    - common/14_make
+    - common/15_titi
+  stage2:
+    - common/21_verify
